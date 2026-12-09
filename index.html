@@ -448,8 +448,8 @@
         // --- 核心配置 ---
         const CONFIG = {
             colors: {
-                bg: 0x050d1a, 
-                fog: 0x050d1a,
+                bg: 0x010207,
+                fog: 0x08111f,
                 champagneGold: 0xffd966,
                 needleDeep: 0x0a2e17,
                 needle: 0x1d5e32,
@@ -481,7 +481,6 @@
         let photoMeshGroup = new THREE.Group();
         let handLandmarker, video;
         let caneTexture; 
-        let snowSystem;
         let starMesh, starHalo;
         let ribbonSystem, twinkleSystem;
         let raycaster = new THREE.Raycaster();
@@ -512,6 +511,7 @@
             setupEnvironment(); 
             setupLights();
             createTextures();
+            createEnvironment();
             createTree();
             createSnow();
             createFireworks();
@@ -609,7 +609,7 @@
             const container = document.getElementById('canvas-container');
             scene = new THREE.Scene();
             scene.background = new THREE.Color(CONFIG.colors.bg);
-            scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.009);
+            scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.007);
             camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
             camera.position.set(0, CONFIG.camera.y, CONFIG.camera.z); 
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -670,26 +670,39 @@
             caneTexture.repeat.set(3, 3);
         }
 
+        // --- 雪：远处细碎的小雪花 + 镜头前少量大而虚的雪片 ---
+        const SNOW_LAYERS = [
+            { count: CONFIG.particles.snowCount, size: 0.35, opacity: 0.8, spread: [100, 60, 60], z: 0, fall: [5, 12] },
+            { count: 90, size: 0.9, opacity: 0.25, spread: [40, 60, 30], z: 28, fall: [3, 6] }
+        ];
+        const snowLayers = [];
+
+        function respawnFlake(pos, k, layer, y) {
+            pos[k] = THREE.MathUtils.randFloatSpread(layer.spread[0]);
+            pos[k + 1] = y;
+            pos[k + 2] = THREE.MathUtils.randFloatSpread(layer.spread[2]) + layer.z;
+        }
+
         function createSnow() {
-            const geometry = new THREE.BufferGeometry();
-            const vertices = []; const velocities = [];
-            const canvas = document.createElement('canvas');
-            canvas.width = 32; canvas.height = 32;
-            const context = canvas.getContext('2d');
-            context.fillStyle = 'white'; context.beginPath();
-            context.arc(16, 16, 16, 0, Math.PI * 2); context.fill();
-            const snowTexture = new THREE.CanvasTexture(canvas);
-            for (let i = 0; i < CONFIG.particles.snowCount; i++) {
-                vertices.push(THREE.MathUtils.randFloatSpread(100), THREE.MathUtils.randFloatSpread(60), THREE.MathUtils.randFloatSpread(60));
-                velocities.push(Math.random() * 0.2 + 0.1, Math.random() * 0.05);
-            }
-            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-            geometry.setAttribute('userData', new THREE.Float32BufferAttribute(velocities, 2));
-            const material = new THREE.PointsMaterial({
-                color: 0xffffff, size: 0.4, map: snowTexture, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false
+            SNOW_LAYERS.forEach(layer => {
+                const n = layer.count;
+                const positions = new Float32Array(n * 3), speeds = new Float32Array(n * 2);
+                for (let i = 0; i < n; i++) {
+                    respawnFlake(positions, i * 3, layer, THREE.MathUtils.randFloatSpread(layer.spread[1]));
+                    speeds.set([THREE.MathUtils.randFloat(layer.fall[0], layer.fall[1]), Math.random() * 3], i * 2);
+                }
+                const geometry = new THREE.BufferGeometry();
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const material = new THREE.PointsMaterial({
+                    color: 0xffffff, size: layer.size, map: createGlowTexture(), transparent: true, opacity: layer.opacity,
+                    blending: THREE.AdditiveBlending, depthWrite: false
+                });
+                const points = new THREE.Points(geometry, material);
+                points.frustumCulled = false;
+                points.userData = { layer, speeds };
+                scene.add(points);
+                snowLayers.push(points);
             });
-            snowSystem = new THREE.Points(geometry, material);
-            scene.add(snowSystem);
         }
 // <!--
 //   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
@@ -697,23 +710,239 @@
 //   - @Date: 2025-12-08
 //   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
 //   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
-// --> 
-        function updateSnow() {
-            if (!snowSystem) return;
-            const positions = snowSystem.geometry.attributes.position.array;
-            const userData = snowSystem.geometry.attributes.userData.array;
-            for (let i = 0; i < CONFIG.particles.snowCount; i++) {
-                const fallSpeed = userData[i * 2];
-                positions[i * 3 + 1] -= fallSpeed;
-                const swaySpeed = userData[i * 2 + 1];
-                positions[i * 3] += Math.sin(clock.elapsedTime * 2 + i) * swaySpeed * 0.1;
-                if (positions[i * 3 + 1] < -30) {
-                    positions[i * 3 + 1] = 30;
-                    positions[i * 3] = THREE.MathUtils.randFloatSpread(100);
-                    positions[i * 3 + 2] = THREE.MathUtils.randFloatSpread(60);
+// -->
+        function updateSnow(dt) {
+            const time = clock.elapsedTime;
+            snowLayers.forEach(points => {
+                const { layer, speeds } = points.userData;
+                const pos = points.geometry.attributes.position.array;
+                for (let i = 0; i < layer.count; i++) {
+                    const k = i * 3;
+                    pos[k + 1] -= speeds[i * 2] * dt;
+                    pos[k] += Math.sin(time * 0.8 + i) * speeds[i * 2 + 1] * dt * 0.5;
+                    if (pos[k + 1] < -30) respawnFlake(pos, k, layer, 30);
                 }
+                points.geometry.attributes.position.needsUpdate = true;
+            });
+        }
+
+        // --- 周围环境：夜空、星星、月亮、起伏的雪地、远处的松林和小屋灯火 ---
+        // 环境放在 envGroup 里，只跟着树做上下俯仰，不跟着树自转
+        const ENV = { skyRadius: 400, starCount: 1400, glintCount: 700, forestCount: 240, cabinCount: 18 };
+        const MOON_DIR = new THREE.Vector3(-0.42, 0.27, -0.87).normalize();
+        let envGroup;
+        const envState = { stars: null, glints: null };
+
+        const SKY_VERTEX = `
+            varying vec3 vDir;
+            void main() {
+                vDir = normalize(position);
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }`;
+        const SKY_FRAGMENT = `
+            uniform vec3 uZenith;
+            uniform vec3 uHorizon;
+            uniform vec3 uMoonGlow;
+            uniform vec3 uMoonDir;
+            varying vec3 vDir;
+            void main() {
+                vec3 col = mix(uHorizon, uZenith, pow(max(vDir.y, 0.0), 0.45));
+                // 月亮附近的天空微微发亮
+                col += uMoonGlow * pow(max(dot(vDir, uMoonDir), 0.0), 10.0);
+                gl_FragColor = vec4(col, 1.0);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+            }`;
+
+        // 雪地起伏：树周围保持平整，往外渐渐出现雪丘
+        function groundHeight(x, z) {
+            const r = Math.hypot(x, z);
+            const hills = Math.sin(x * 0.05) * Math.cos(z * 0.04) * 2.2 + Math.sin(x * 0.13 + z * 0.09) * 0.7;
+            return TREE.floorY - 0.05 + hills * THREE.MathUtils.smoothstep(r, 16, 45);
+        }
+
+        function createEnvironment() {
+            envGroup = new THREE.Group();
+            envGroup.position.copy(mainGroup.position);
+            scene.add(envGroup);
+
+            const sky = new THREE.Mesh(new THREE.SphereGeometry(ENV.skyRadius, 32, 16), new THREE.ShaderMaterial({
+                uniforms: {
+                    uZenith: { value: new THREE.Color(CONFIG.colors.bg) },
+                    uHorizon: { value: new THREE.Color(CONFIG.colors.fog) },
+                    uMoonGlow: { value: new THREE.Color(0x1a2640) },
+                    uMoonDir: { value: MOON_DIR }
+                },
+                vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT,
+                side: THREE.BackSide, depthWrite: false
+            }));
+            envGroup.add(sky);
+
+            createStars();
+            createMoon();
+            createGround();
+            createForest();
+            createCabinLights();
+        }
+
+        function createStars() {
+            const n = ENV.starCount;
+            const positions = new Float32Array(n * 3);
+            const base = new Float32Array(n), phases = new Float32Array(n), speeds = new Float32Array(n);
+            for (let i = 0; i < n; i++) {
+                // 上半球均匀分布，贴近地平线的被雾和松林遮住
+                const y = 0.03 + Math.random() * 0.97;
+                const ring = Math.sqrt(1 - y * y), angle = Math.random() * Math.PI * 2;
+                const r = ENV.skyRadius * 0.95;
+                positions.set([Math.cos(angle) * ring * r, y * r, Math.sin(angle) * ring * r], i * 3);
+                base[i] = Math.random() < 0.06 ? 1.3 + Math.random() * 0.6 : 0.25 + Math.pow(Math.random(), 2) * 0.8;
+                phases[i] = Math.random() * Math.PI * 2;
+                speeds[i] = 0.5 + Math.random() * 2;
             }
-            snowSystem.geometry.attributes.position.needsUpdate = true;
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+            const points = new THREE.Points(geometry, new THREE.PointsMaterial({
+                size: 2.2, sizeAttenuation: false, map: createGlowTexture(), vertexColors: true,
+                transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+            }));
+            envGroup.add(points);
+            envState.stars = { points, base, phases, speeds };
+        }
+
+        function createMoon() {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 128, 128);
+            // 淡淡的月海
+            for (let i = 0; i < 14; i++) {
+                ctx.fillStyle = `rgba(150,160,185,${0.12 + Math.random() * 0.18})`;
+                ctx.beginPath();
+                ctx.arc(20 + Math.random() * 88, 20 + Math.random() * 88, 6 + Math.random() * 18, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.colorSpace = THREE.SRGBColorSpace;
+            const moonMat = new THREE.MeshBasicMaterial({ map: texture, fog: false });
+            moonMat.color.setRGB(1.6, 1.55, 1.4); // 超过 1 才会泛起光晕
+            const moon = new THREE.Mesh(new THREE.CircleGeometry(9, 48), moonMat);
+            moon.position.copy(MOON_DIR).multiplyScalar(ENV.skyRadius * 0.88);
+            moon.lookAt(0, 0, 0);
+            envGroup.add(moon);
+            const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: createGlowTexture(), color: 0x8fa6d6, transparent: true, opacity: 0.22,
+                blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+            }));
+            halo.position.copy(moon.position);
+            halo.scale.setScalar(55);
+            envGroup.add(halo);
+            // 冷色月光，给雪地和挂饰一点蓝调的轮廓
+            const moonLight = new THREE.DirectionalLight(0x9fb4ff, 0.6);
+            moonLight.position.copy(MOON_DIR).multiplyScalar(100);
+            envGroup.add(moonLight);
+        }
+
+        function createGround() {
+            const geometry = new THREE.PlaneGeometry(700, 700, 160, 160);
+            geometry.rotateX(-Math.PI / 2);
+            const pos = geometry.attributes.position;
+            for (let i = 0; i < pos.count; i++) pos.setY(i, groundHeight(pos.getX(i), pos.getZ(i)));
+            geometry.computeVertexNormals();
+            const ground = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x55627a, roughness: 0.95, metalness: 0 }));
+            envGroup.add(ground);
+
+            // 雪面上偶尔一闪的冰晶
+            const n = ENV.glintCount;
+            const positions = new Float32Array(n * 3), phases = new Float32Array(n), speeds = new Float32Array(n);
+            for (let i = 0; i < n; i++) {
+                const r = 7 + Math.pow(Math.random(), 0.6) * 60, angle = Math.random() * Math.PI * 2;
+                const x = Math.cos(angle) * r, z = Math.sin(angle) * r;
+                positions.set([x, groundHeight(x, z) + 0.08, z], i * 3);
+                phases[i] = Math.random() * Math.PI * 2;
+                speeds[i] = 0.6 + Math.random() * 1.5;
+            }
+            const glintGeo = new THREE.BufferGeometry();
+            glintGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            glintGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+            const points = new THREE.Points(glintGeo, new THREE.PointsMaterial({
+                size: 0.45, map: createGlowTexture(), vertexColors: true,
+                transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+            }));
+            envGroup.add(points);
+            envState.glints = { points, phases, speeds };
+        }
+
+        // 远处松林剪影：三节圆锥拼成一棵，InstancedMesh 一次画完
+        function pineGeometry() {
+            const tiers = [[0.32, 0.5, 0.08], [0.25, 0.42, 0.35], [0.17, 0.35, 0.62]];
+            const arrays = tiers.map(([r, h, y]) => {
+                const g = new THREE.ConeGeometry(r, h, 7).toNonIndexed();
+                g.translate(0, y + h / 2, 0);
+                return g.attributes.position.array;
+            });
+            const merged = new Float32Array(arrays.reduce((n, a) => n + a.length, 0));
+            arrays.reduce((offset, a) => { merged.set(a, offset); return offset + a.length; }, 0);
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(merged, 3));
+            geometry.computeVertexNormals();
+            return geometry;
+        }
+
+        function createForest() {
+            const forest = new THREE.InstancedMesh(pineGeometry(), new THREE.MeshLambertMaterial({ color: 0x0e1d24 }), ENV.forestCount);
+            const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
+            for (let i = 0; i < ENV.forestCount; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const r = 140 + Math.random() * 150;
+                const height = 14 + Math.random() * 22;
+                p.set(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+                p.y = groundHeight(p.x, p.z) - 0.5;
+                q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI * 2);
+                s.set(height * (0.8 + Math.random() * 0.4), height, height * (0.8 + Math.random() * 0.4));
+                forest.setMatrixAt(i, m.compose(p, q, s));
+            }
+            envGroup.add(forest);
+        }
+
+        // 林间零星的小屋灯火，只放在树后方能看到的方向
+        function createCabinLights() {
+            const positions = [];
+            for (let i = 0; i < ENV.cabinCount; i++) {
+                const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.8;
+                const r = 130 + Math.random() * 40;
+                const x = Math.cos(angle) * r, z = Math.sin(angle) * r;
+                const y = groundHeight(x, z) + 1.5 + Math.random();
+                // 两扇并排的窗
+                positions.push(x, y, z, x + 1.6, y, z);
+            }
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            const material = new THREE.PointsMaterial({
+                size: 2.2, map: createGlowTexture(), transparent: true, opacity: 0.9,
+                blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+            });
+            material.color.setRGB(1.6, 0.95, 0.45);
+            envGroup.add(new THREE.Points(geometry, material));
+        }
+
+        function updateEnvironment() {
+            envGroup.rotation.x = mainGroup.rotation.x;
+            const time = clock.elapsedTime;
+            const stars = envState.stars;
+            const starCol = stars.points.geometry.attributes.color.array;
+            for (let i = 0; i < ENV.starCount; i++) {
+                const b = stars.base[i] * (0.65 + 0.35 * Math.sin(time * stars.speeds[i] + stars.phases[i]));
+                starCol[i * 3] = b * 0.9; starCol[i * 3 + 1] = b * 0.95; starCol[i * 3 + 2] = b;
+            }
+            stars.points.geometry.attributes.color.needsUpdate = true;
+            const glints = envState.glints;
+            const glintCol = glints.points.geometry.attributes.color.array;
+            for (let i = 0; i < ENV.glintCount; i++) {
+                const b = 1.6 * Math.pow(Math.max(0, Math.sin(time * glints.speeds[i] + glints.phases[i])), 24);
+                glintCol[i * 3] = b * 0.85; glintCol[i * 3 + 1] = b * 0.92; glintCol[i * 3 + 2] = b;
+            }
+            glints.points.geometry.attributes.color.needsUpdate = true;
         }
 
         // 照片挂饰：每张照片一个独立对象，在树形 / 散开 / 聚焦之间插值
@@ -1703,7 +1932,8 @@
             mainGroup.rotation.x = STATE.rotation.x;
             particleSystem.forEach(p => p.update(dt, STATE.mode, STATE.focusTarget));
             updateTree(dt);
-            updateSnow();
+            updateSnow(dt);
+            updateEnvironment();
             updateFireworks(dt);
             updateIntro();
             updateStar(dt);
