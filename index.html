@@ -62,18 +62,18 @@
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
         /* Typography */
-        h1 { 
-            color: #fceea7; font-size: 8vw; 
-            max-size: 56px; margin: 0; font-weight: 400; 
-            letter-spacing: 6px; 
-            text-shadow: 0 0 50px rgba(252, 238, 167, 0.6); 
-            background: linear-gradient(to bottom, #fff, #eebb66);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        h1 {
+            color: rgba(252, 238, 200, 0.8); font-size: 5.5vw;
+            margin: 0; font-weight: 300;
+            letter-spacing: 0.4em;
+            text-shadow: 0 0 18px rgba(10, 20, 40, 0.6);
             font-family: 'Cinzel', 'Times New Roman', 'Songti SC', 'Noto Serif SC', serif;
-            opacity: 0.9; transition: opacity 0.5s ease;
+            transition: opacity 3s ease;
             text-align: center; pointer-events: none;
         }
-        @media (min-width: 768px) { h1 { font-size: 56px; } }
+        @media (min-width: 768px) { h1 { font-size: 26px; } }
+        /* 开场过后文字慢慢隐去，把画面留给夜景；贺卡链接的祝福保留 */
+        body.quiet h1, body.quiet #greeting:not(.card) { opacity: 0; }
 
         /* Controls */
         .controls-wrapper {
@@ -147,14 +147,14 @@
             margin-top: 18px; max-width: 80vw;
             text-align: center; color: #fceea7; pointer-events: none;
             opacity: 0; transform: translateY(10px);
-            transition: opacity 1.5s ease, transform 1.5s ease;
+            transition: opacity 2s ease, transform 2s ease;
         }
-        #greeting.show { opacity: 1; transform: none; }
+        #greeting.show { opacity: 0.85; transform: none; }
         body.memory-open #greeting { opacity: 0; }
         #greeting .to { font-size: 22px; letter-spacing: 3px; }
         #greeting .msg {
-            font-size: 18px; font-family: 'Songti SC', 'Noto Serif SC', serif; letter-spacing: 1px; margin-top: 8px; color: #fff; white-space: pre-wrap;
-            text-shadow: 0 0 10px rgba(252, 238, 167, 0.5);
+            font-size: 15px; font-family: 'Songti SC', 'Noto Serif SC', serif; letter-spacing: 2px; margin-top: 8px; color: rgba(255, 255, 255, 0.75); white-space: pre-wrap;
+            text-shadow: 0 0 12px rgba(10, 20, 40, 0.6);
         }
         #greeting .from { font-size: 13px; margin-top: 8px; color: rgba(212, 175, 55, 0.8); }
 
@@ -448,8 +448,8 @@
         // --- 核心配置 ---
         const CONFIG = {
             colors: {
-                bg: 0x010207,
-                fog: 0x08111f,
+                bg: 0x0a1733,
+                fog: 0x1d3254,
                 champagneGold: 0xffd966,
                 needleDeep: 0x0a2e17,
                 needle: 0x1d5e32,
@@ -770,7 +770,7 @@
                 uniforms: {
                     uZenith: { value: new THREE.Color(CONFIG.colors.bg) },
                     uHorizon: { value: new THREE.Color(CONFIG.colors.fog) },
-                    uMoonGlow: { value: new THREE.Color(0x1a2640) },
+                    uMoonGlow: { value: new THREE.Color(0x2c4068) },
                     uMoonDir: { value: MOON_DIR }
                 },
                 vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT,
@@ -1444,6 +1444,7 @@
 
         // 星星点亮时出现树顶的一句话；贺卡链接打开时换成链接里的祝福
         function showGreeting() {
+            setTimeout(() => document.body.classList.add('quiet'), (INTRO.starAt + 7) * 1000);
             const isCard = Boolean(card.to || card.msg);
             const message = card.msg || SITE.starMessage;
             if (!isCard && !message) return;
@@ -1451,6 +1452,7 @@
             box.querySelector('.to').textContent = card.to ? `To ${card.to}` : '';
             box.querySelector('.msg').textContent = message;
             box.querySelector('.from').textContent = card.from ? `— ${card.from}` : '';
+            box.classList.toggle('card', isCard);
             setTimeout(() => {
                 box.classList.add('show');
                 if (isCard) launchHeartFirework();
