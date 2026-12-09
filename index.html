@@ -157,6 +157,56 @@
             color: #fff; font-size: 20px; margin-top: 8px;
             text-shadow: 0 0 12px rgba(0, 0, 0, 0.8), 0 0 20px rgba(252, 238, 167, 0.4);
         }
+        #memory-caption .date:empty, #memory-caption .text:empty { display: none; }
+        #memory-caption .hint { font-size: 12px; color: rgba(243, 217, 139, 0.6); margin-top: 10px; letter-spacing: 1px; }
+
+        /* 聚焦照片时左右翻看 */
+        .photo-nav {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            width: 46px; height: 46px; border-radius: 50%;
+            display: none; align-items: center; justify-content: center;
+            background: rgba(12, 24, 48, 0.45); border: 1px solid rgba(243, 217, 139, 0.45);
+            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+            color: #f3d98b; font-size: 26px; cursor: pointer; z-index: 25; pointer-events: auto;
+        }
+        #nav-prev { left: 16px; }
+        #nav-next { right: 16px; }
+        body.focus-open.multi-photo .photo-nav { display: flex; }
+        .photo-nav:active { transform: translateY(-50%) scale(0.9); }
+
+        /* 新手引导 */
+        #coach {
+            position: absolute; left: 50%; bottom: 122px; z-index: 30;
+            transform: translate(-50%, 10px); opacity: 0; pointer-events: none;
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 18px; border-radius: 999px;
+            background: rgba(12, 24, 48, 0.72); border: 1px solid rgba(243, 217, 139, 0.45);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            color: #fff6dc; font-size: 15px; letter-spacing: 1px; white-space: nowrap;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        #coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+        body.focus-open #coach { opacity: 0; pointer-events: none; }
+        #coach .icon { font-size: 22px; display: inline-block; }
+        #coach .icon.drag { animation: coach-drag 1.6s ease-in-out infinite; }
+        #coach .icon.tap { animation: coach-tap 1.1s ease-in-out infinite; }
+        #coach .step { font-size: 11px; color: rgba(243, 217, 139, 0.6); white-space: nowrap; }
+        #coach .skip {
+            font-size: 12px; color: rgba(243, 217, 139, 0.75); cursor: pointer; white-space: nowrap;
+            padding-left: 12px; border-left: 1px solid rgba(243, 217, 139, 0.25);
+        }
+        @keyframes coach-drag { 0%, 100% { transform: translateX(-9px) rotate(-8deg); } 50% { transform: translateX(9px) rotate(8deg); } }
+        @keyframes coach-tap { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(4px) scale(0.86); } }
+        body.coach-bar .mode-btn { animation: coach-glow 1.4s ease-in-out infinite; }
+        @keyframes coach-glow { 0%, 100% { box-shadow: 0 0 0 rgba(243, 217, 139, 0); } 50% { box-shadow: 0 0 18px rgba(243, 217, 139, 0.75); } }
+        @media (max-width: 640px) {
+            #coach { bottom: 118px; font-size: 14px; white-space: normal; width: max-content; max-width: 88vw; border-radius: 22px; }
+            #memory-caption { bottom: 118px; }
+            .photo-nav { width: 40px; height: 40px; font-size: 22px; }
+            #nav-prev { left: 8px; }
+            #nav-next { right: 8px; }
+        }
 
         /* 专属贺卡 */
         #greeting {
@@ -198,7 +248,7 @@
 
         /* Mode Buttons (Bottom) */
         #mode-bar {
-            position: absolute; bottom: 30px; left: 50%;
+            position: absolute; bottom: 38px; left: 50%;
             transform: translateX(-50%);
             display: flex; gap: 15px;
             z-index: 20; pointer-events: auto;
@@ -214,8 +264,15 @@
             backdrop-filter: blur(4px);
         }
         .mode-btn:active { transform: scale(0.9); background: rgba(243, 217, 139, 0.85); }
-        .mode-btn.active { box-shadow: 0 0 14px rgba(243, 217, 139, 0.6); border-color: #f3d98b; }
-        @media (max-width: 640px) { #mode-bar { gap: 10px; bottom: 22px; } .mode-btn { width: 44px; height: 44px; font-size: 18px; } }
+        .mode-btn.active { box-shadow: 0 0 14px rgba(243, 217, 139, 0.6); border-color: #f3d98b; background: rgba(243, 217, 139, 0.22); }
+        /* 按钮下方的文字说明 */
+        .mode-btn { position: relative; }
+        .mode-btn::after {
+            content: attr(data-label); position: absolute; top: 100%; margin-top: 5px;
+            font-size: 11px; color: rgba(243, 217, 139, 0.8); white-space: nowrap; letter-spacing: 1px;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+        }
+        @media (max-width: 640px) { #mode-bar { gap: 12px; bottom: 34px; } .mode-btn { width: 44px; height: 44px; font-size: 18px; } }
         
         /* Webcam feedback */
         #webcam-wrapper {
@@ -378,6 +435,15 @@
     <div id="memory-caption">
         <div class="date"></div>
         <div class="text"></div>
+        <div class="hint"></div>
+    </div>
+    <div class="photo-nav" id="nav-prev" onclick="focusStep(-1)">‹</div>
+    <div class="photo-nav" id="nav-next" onclick="focusStep(1)">›</div>
+    <div id="coach">
+        <span class="icon"></span>
+        <span class="text"></span>
+        <span class="step"></span>
+        <span class="skip">跳过</span>
     </div>
 
     <div id="card-panel">
@@ -416,6 +482,7 @@
                     <input type="file" id="folder-input" webkitdirectory directory multiple>
                 </label>
                 <div class="control-btn" id="clear-btn">🧹 清空照片</div>
+                <div class="control-btn" id="help-btn">❔ 玩法说明</div>
             </div>
             <!-- 【修改】添加了 Press 'S' for Stats 的提示 -->
             <div class="hint-text">拖动旋转 · 点照片翻开回忆 · 双击散开</div>
@@ -423,11 +490,11 @@
 
         <!-- 触屏模式切换按钮 -->
         <div id="mode-bar">
-            <div class="mode-btn" onclick="setMode('TREE')" title="聚成树">🎄</div>
-            <div class="mode-btn" onclick="setMode('SCATTER')" title="散成星光">✨</div>
-            <div class="mode-btn" onclick="setMode('FOCUS_RANDOM')" title="翻开回忆">🔍</div>
-            <div class="mode-btn" onclick="fireHeart()" title="爱心烟花">❤️</div>
-            <div class="mode-btn" id="music-btn" title="音乐">🎵</div>
+            <div class="mode-btn" data-mode="TREE" data-label="聚成树" onclick="setMode('TREE')">🎄</div>
+            <div class="mode-btn" data-mode="SCATTER" data-label="散成星光" onclick="setMode('SCATTER')">✨</div>
+            <div class="mode-btn" data-mode="FOCUS" data-label="翻回忆" onclick="setMode('FOCUS_RANDOM')">🔍</div>
+            <div class="mode-btn" data-label="放烟花" onclick="fireHeart()">❤️</div>
+            <div class="mode-btn" id="music-btn" data-label="音乐">🎵</div>
         </div>
 
         <!-- 【美化版统计仪表盘】 -->
@@ -529,6 +596,7 @@
 
         // 全局暴露给HTML按钮调用
         window.setMode = (mode) => {
+            if (mode === 'FOCUS_RANDOM') coachDone('photo'); else coachDone('bar');
             if (mode === 'FOCUS_RANDOM') {
                 STATE.mode = 'FOCUS';
                 const photos = particleSystem.filter(p => p.type === 'PHOTO');
@@ -539,7 +607,32 @@
             }
         };
 
-        window.fireHeart = () => launchHeartFirework();
+        window.fireHeart = () => { coachDone('bar'); launchHeartFirework(); };
+
+        // 聚焦时按顺序翻看上一张 / 下一张照片
+        function focusStep(delta) {
+            const photos = particleSystem.filter(p => p.type === 'PHOTO');
+            if (!photos.length) return;
+            const i = photos.findIndex(p => p.mesh === STATE.focusTarget);
+            STATE.mode = 'FOCUS';
+            STATE.focusTarget = photos[(i + delta + photos.length) % photos.length].mesh;
+        }
+        window.focusStep = focusStep;
+
+        // 屏幕坐标下的照片（没有则返回 null）
+        function pickPhoto(clientX, clientY) {
+            mouse.x = (clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            for (const hit of raycaster.intersectObjects(photoMeshGroup.children, true)) {
+                let obj = hit.object;
+                while (obj.parent && obj.parent !== photoMeshGroup) obj = obj.parent;
+                const particle = particleSystem.find(p => p.mesh === obj && p.type === 'PHOTO');
+                if (particle) return particle;
+            }
+            return null;
+        }
+        let hoveredPhoto = null;
 
         async function init() {
             document.title = SITE.title;
@@ -555,6 +648,7 @@
             createRibbon();
             createTwinkleLights();
             startIntro();
+            if (!coachSeen()) setTimeout(startCoach, (INTRO.starAt + 2.5) * 1000);
             loadPredefinedImages();
             restoreSavedPhotos();
             setupPostProcessing();
@@ -587,37 +681,44 @@
                 STATE.touch.lastY = e.clientY;
             });
             window.addEventListener('pointermove', (e) => {
-                if (!STATE.touch.active) return;
+                if (!STATE.touch.active) {
+                    // 鼠标悬停在照片上：手形光标，照片微微放大
+                    if (e.pointerType !== 'mouse' || e.target !== renderer.domElement) return;
+                    const hit = STATE.mode === 'TREE' ? pickPhoto(e.clientX, e.clientY) : null;
+                    hoveredPhoto = hit && hit.mesh;
+                    container.style.cursor = hit ? 'pointer' : '';
+                    return;
+                }
                 const deltaX = e.clientX - STATE.touch.lastX;
                 const deltaY = e.clientY - STATE.touch.lastY;
+                STATE.touch.lastX = e.clientX;
+                STATE.touch.lastY = e.clientY;
+                if (STATE.mode === 'FOCUS') return; // 聚焦时左右滑动用来翻照片
                 STATE.rotation.y += deltaX * 0.005;
                 STATE.rotation.x += deltaY * 0.002;
                 STATE.rotation.x = Math.max(-0.5, Math.min(0.5, STATE.rotation.x));
-                STATE.touch.lastX = e.clientX;
-                STATE.touch.lastY = e.clientY;
+                coach.dragDist += Math.abs(deltaX);
+                if (coach.dragDist > 120) coachDone('drag');
             });
             window.addEventListener('pointerup', (e) => {
+                if (STATE.touch.active && STATE.mode === 'FOCUS') {
+                    const dx = e.clientX - STATE.touch.startX, dy = e.clientY - STATE.touch.startY;
+                    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) focusStep(dx < 0 ? 1 : -1);
+                }
                 STATE.touch.active = false;
+            });
+            container.addEventListener('dblclick', (e) => {
+                if (pickPhoto(e.clientX, e.clientY)) return;
+                STATE.mode = (STATE.mode === 'SCATTER') ? 'TREE' : 'SCATTER';
             });
             container.addEventListener('click', (e) => {
                 const moveDist = Math.hypot(e.clientX - STATE.touch.startX, e.clientY - STATE.touch.startY);
-                if (moveDist > 10) return; 
-                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-                raycaster.setFromCamera(mouse, camera);
-                const intersects = raycaster.intersectObjects(photoMeshGroup.children, true);
-                let clickedPhoto = null;
-                for (let hit of intersects) {
-                    let obj = hit.object;
-                    while(obj.parent && obj.parent !== mainGroup && obj.parent !== photoMeshGroup) {
-                        obj = obj.parent;
-                    }
-                    const particle = particleSystem.find(p => p.mesh === obj && p.type === 'PHOTO');
-                    if (particle) { clickedPhoto = particle; break; }
-                }
+                if (moveDist > 10) return;
+                const clickedPhoto = pickPhoto(e.clientX, e.clientY);
                 if (clickedPhoto) {
                     STATE.mode = 'FOCUS';
                     STATE.focusTarget = clickedPhoto.mesh;
+                    coachDone('photo');
                 } else {
                     if (STATE.mode === 'FOCUS') {
                         STATE.mode = 'TREE';
@@ -1179,6 +1280,11 @@
                 }
                 if (mode === 'FOCUS' && this.mesh === focusTargetMesh) this.mesh.lookAt(camera.position);
                 let s = this.baseScale;
+                if (mode === 'TREE') {
+                    if (this.mesh === hoveredPhoto) s *= 1.18;
+                    // 引导"点照片"时，照片轻轻跳动吸引注意
+                    if (coachStep() === 'photo') s *= 1 + 0.12 * Math.max(0, Math.sin(clock.elapsedTime * 5 + this.mesh.id));
+                }
                 if (mode === 'SCATTER') s = this.baseScale * 2.0;
                 else if (mode === 'FOCUS') {
                     if (this.mesh === focusTargetMesh) s = 4.5; else s = this.baseScale * 0.8;
@@ -1395,9 +1501,10 @@
         }
 
         function addOrnamentGroup(items, parts) {
-            const meshes = parts.map(([geometry, material, tinted]) => {
+            // tint：true 用 item.color，字符串则用 item 上对应字段的颜色
+            const meshes = parts.map(([geometry, material, tint]) => {
                 const mesh = new THREE.InstancedMesh(geometry, material, items.length);
-                if (tinted) items.forEach((it, i) => mesh.setColorAt(i, it.color));
+                if (tint) items.forEach((it, i) => mesh.setColorAt(i, tint === true ? it.color : it[tint]));
                 mesh.frustumCulled = false;
                 mainGroup.add(mesh);
                 return mesh;
@@ -1413,6 +1520,37 @@
             const angle = tier.twist + Math.floor(Math.random() * tier.branches) * slot + (Math.random() - 0.5) * slot * 0.3;
             const r = tier.radius * u + 0.1;
             return { angle, point: new THREE.Vector3(Math.cos(angle) * r, tier.yTop - u * tier.height - droop(u) - 0.35, Math.sin(angle) * r) };
+        }
+
+        // 礼物盒顶上的立体蝴蝶结：两个向外翘的扁环 + 中间的结 + 两条短飘带（单位盒子坐标，盒顶在 y = 0.5）
+        function giftBowGeometry() {
+            const parts = [];
+            [-1, 1].forEach(side => {
+                const loop = new THREE.TorusGeometry(0.18, 0.055, 8, 24);
+                loop.scale(1.25, 0.8, 0.9);
+                loop.rotateZ(side * 0.45);
+                loop.translate(side * 0.2, 0.67, 0);
+                parts.push(loop);
+                const tail = new THREE.BoxGeometry(0.12, 0.02, 0.38);
+                tail.rotateY(side * 0.5);
+                tail.translate(side * 0.12, 0.515, 0.14);
+                parts.push(tail);
+            });
+            const knot = new THREE.SphereGeometry(0.09, 16, 12);
+            knot.scale(1, 0.85, 1);
+            knot.translate(0, 0.57, 0);
+            parts.push(knot);
+            const arrays = parts.map(g => {
+                const n = g.toNonIndexed();
+                return [n.attributes.position.array, n.attributes.normal.array];
+            });
+            const total = arrays.reduce((sum, [p]) => sum + p.length, 0);
+            const position = new Float32Array(total), normal = new Float32Array(total);
+            arrays.reduce((offset, [p, nrm]) => { position.set(p, offset); normal.set(nrm, offset); return offset + p.length; }, 0);
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+            geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+            return geometry;
         }
 
         function createOrnaments() {
@@ -1446,6 +1584,9 @@
                 const tree = new THREE.Vector3(Math.cos(angle) * r, TREE.floorY + s / 2, Math.sin(angle) * r);
                 const item = makeItem(tree, s, new THREE.Euler(0, Math.random() * Math.PI, 0), giftColors[i % giftColors.length]);
                 item.stretch = new THREE.Vector3(1 + Math.random() * 0.4, 1, 1 + Math.random() * 0.3);
+                // 红色系盒子配金色蝴蝶结，其余配红色
+                const color = giftColors[i % giftColors.length];
+                item.bowColor = new THREE.Color(color === 0x9e1b22 || color === 0x6b1f3a ? 0xe8c26a : 0xc8102e);
                 gifts.push(item);
             }
             const giftMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.05 });
@@ -1453,7 +1594,8 @@
             addOrnamentGroup(gifts, [
                 [new THREE.BoxGeometry(1, 1, 1), giftMat, true],
                 [new THREE.BoxGeometry(1.02, 1.02, 0.16), ribbonMat, false],
-                [new THREE.BoxGeometry(0.16, 1.02, 1.02), ribbonMat, false]
+                [new THREE.BoxGeometry(0.16, 1.02, 1.02), ribbonMat, false],
+                [giftBowGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.2 }), 'bowColor']
             ]);
         }
 
@@ -1784,12 +1926,78 @@
             if (target === captionTarget) return;
             captionTarget = target;
             const box = document.getElementById('memory-caption');
-            const memory = target && target.userData.memory;
-            document.body.classList.toggle('memory-open', Boolean(memory));
-            if (!memory) { box.classList.remove('show'); return; }
+            const memory = (target && target.userData.memory) || {};
+            const multi = particleSystem.filter(p => p.type === 'PHOTO').length > 1;
+            document.body.classList.toggle('memory-open', Boolean(target));
+            document.body.classList.toggle('focus-open', Boolean(target));
+            document.body.classList.toggle('multi-photo', multi);
+            if (!target) { box.classList.remove('show'); return; }
             box.querySelector('.date').textContent = memory.date || '';
             box.querySelector('.text').textContent = memory.text || '';
+            const browse = IS_MOBILE ? '左右滑动翻看' : '‹ › 翻看更多';
+            box.querySelector('.hint').textContent = (multi ? browse + ' · ' : '') + '点空白处回到圣诞树';
             box.classList.add('show');
+        }
+
+        // --- 新手引导：开场后三步提示，做到了就进入下一步；只在第一次打开时出现 ---
+        const COACH_STEPS = [
+            { key: 'drag', icon: '👆', anim: 'drag', text: '按住拖动，转一转圣诞树', timeout: 9 },
+            { key: 'photo', icon: '👆', anim: 'tap', text: '点一下树上的拍立得，翻开回忆', timeout: 12 },
+            { key: 'bar', icon: '👇', anim: 'tap', text: '试试下面的按钮：星光、烟花、音乐', timeout: 8 }
+        ];
+        const coach = { step: -1, elapsed: 0, dragDist: 0, timer: 0 };
+
+        function coachSeen() {
+            try { return localStorage.getItem('tree-coach-done') === '1'; } catch { return false; }
+        }
+        function coachStep() {
+            return COACH_STEPS[coach.step] && COACH_STEPS[coach.step].key;
+        }
+        function startCoach() {
+            Object.assign(coach, { step: 0, elapsed: 0, dragDist: 0 });
+            renderCoach();
+        }
+        function renderCoach() {
+            const box = document.getElementById('coach');
+            const step = COACH_STEPS[coach.step];
+            document.body.classList.toggle('coach-bar', coachStep() === 'bar');
+            box.classList.remove('show');
+            clearTimeout(coach.timer);
+            if (!step) return;
+            // 先淡出上一步，再换字淡入
+            coach.timer = setTimeout(() => {
+                const icon = box.querySelector('.icon');
+                icon.textContent = step.icon;
+                icon.className = 'icon ' + step.anim;
+                box.querySelector('.text').textContent = step.text;
+                box.querySelector('.step').textContent = `${coach.step + 1}/${COACH_STEPS.length}`;
+                box.classList.add('show');
+            }, 400);
+        }
+        function coachDone(key) {
+            if (coachStep() !== key) return;
+            coach.step++;
+            coach.elapsed = 0;
+            if (coach.step >= COACH_STEPS.length) endCoach(); else renderCoach();
+        }
+        function endCoach() {
+            coach.step = -1;
+            renderCoach();
+            try { localStorage.setItem('tree-coach-done', '1'); } catch {}
+        }
+        // 没照做的话过一会儿自动进入下一步；看照片时暂停计时
+        function updateCoach(dt) {
+            if (!coachStep() || document.body.classList.contains('focus-open')) return;
+            coach.elapsed += dt;
+            if (coach.elapsed > COACH_STEPS[coach.step].timeout) coachDone(coachStep());
+        }
+
+        // 底部按钮高亮当前模式
+        let modeBarState = null;
+        function syncModeBar() {
+            if (STATE.mode === modeBarState) return;
+            modeBarState = STATE.mode;
+            document.querySelectorAll('#mode-bar [data-mode]').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === STATE.mode));
         }
 
         function setupCardPanel() {
@@ -2153,6 +2361,7 @@
         }
 
         function toggleMusic() {
+            coachDone('bar');
             if (!music.ctx) {
                 const ctx = new (window.AudioContext || window.webkitAudioContext)();
                 music.ctx = ctx;
@@ -2330,6 +2539,8 @@
             camBtn.addEventListener('click', () => { initMediaPipe(); });
             const controls = document.querySelector('.controls-wrapper');
             document.getElementById('menu-btn').addEventListener('click', () => controls.classList.toggle('open'));
+            document.getElementById('help-btn').addEventListener('click', () => { controls.classList.remove('open'); setMode('TREE'); startCoach(); });
+            document.querySelector('#coach .skip').addEventListener('click', endCoach);
             document.getElementById('music-btn').addEventListener('click', toggleMusic);
             document.addEventListener('visibilitychange', () => {
                 if (!music.ctx || !music.playing) return;
@@ -2337,6 +2548,11 @@
             });
             window.addEventListener('keydown', (e) => {
                 if (e.target.matches('input, textarea')) return;
+                if (STATE.mode === 'FOCUS') {
+                    if (e.key === 'ArrowRight') return focusStep(1);
+                    if (e.key === 'ArrowLeft') return focusStep(-1);
+                    if (e.key === 'Escape') { STATE.mode = 'TREE'; STATE.focusTarget = null; return; }
+                }
                 const key = e.key.toLowerCase();
                 if (key === 'h') {
                     const controls = document.querySelector('.controls-wrapper');
@@ -2391,6 +2607,8 @@
             updateRibbon(dt);
             updateTwinkleLights(dt);
             updateCaption();
+            updateCoach(dt);
+            syncModeBar();
             composer.render();
         }
 // <!--
