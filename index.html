@@ -72,7 +72,7 @@
         }
         @media (min-width: 768px) { h1 { font-size: 32px; } }
         /* 开场过后文字慢慢隐去，把画面留给夜景；贺卡链接的祝福保留 */
-        body.quiet h1, body.quiet #greeting:not(.card) { opacity: 0; }
+        body.quiet h1 { opacity: 0; }
 
         /* Controls */
         .controls-wrapper {
@@ -208,22 +208,140 @@
             #nav-next { right: 8px; }
         }
 
-        /* 专属贺卡 */
-        #greeting {
-            margin-top: 18px; max-width: 80vw;
-            text-align: center; color: #fceea7; pointer-events: none;
-            font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif;
-            opacity: 0; transform: translateY(10px);
-            transition: opacity 2s ease, transform 2s ease;
+        /* ---------- 开场贺卡：信封 → 抽出贺卡 → 翻开 → 飞向树顶 ---------- */
+        #invite {
+            position: fixed; inset: 0; z-index: 90;
+            display: flex; align-items: center; justify-content: center;
+            background: radial-gradient(circle at 50% 45%, rgba(18, 38, 74, 0.45), rgba(3, 8, 20, 0.85));
+            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+            transition: opacity 1.2s ease;
+            --w: min(340px, 80vw); --h: calc(var(--w) * 0.66);
+            --red: #8e1b2c; --gold: #f3d98b; --green: #12402a;
         }
-        #greeting.show { opacity: 0.85; transform: none; }
-        body.memory-open #greeting { opacity: 0; }
-        #greeting .to { font-size: 22px; letter-spacing: 3px; }
-        #greeting .msg {
-            font-size: 17px; font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif; letter-spacing: 2px; margin-top: 8px; color: rgba(255, 255, 255, 0.75); white-space: pre-wrap;
-            text-shadow: 0 0 12px rgba(10, 20, 40, 0.6);
+        #invite.s-leave { opacity: 0; pointer-events: none; }
+        /* 打开贺卡前，标题和按钮先藏起来，只留信封 */
+        #ui-layer { transition: opacity 1.2s ease; }
+        body.pre-story #ui-layer { opacity: 0; pointer-events: none; }
+        body.pre-story #ui-layer * { pointer-events: none !important; }
+        .invite-stage {
+            position: relative; width: var(--w); height: var(--h);
+            perspective: 1400px; cursor: pointer;
+            animation: invite-float 3.2s ease-in-out infinite;
         }
-        #greeting .from { font-size: 13px; margin-top: 8px; color: rgba(212, 175, 55, 0.8); }
+        #invite.s-open .invite-stage { animation: none; cursor: default; }
+        @keyframes invite-float { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-8px) rotate(1deg); } }
+
+        /* 信封 */
+        .env-back, .env-front, .env-flap {
+            position: absolute; inset: 0; border-radius: 10px;
+            transition: transform 0.9s cubic-bezier(.55, 0, .7, .3), opacity 0.9s ease;
+        }
+        .env-back {
+            z-index: 1;
+            background:
+                radial-gradient(rgba(243, 217, 139, 0.18) 1px, transparent 1.6px) 0 0 / 14px 14px,
+                linear-gradient(160deg, #6e1222, #4f0c18);
+            box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55);
+        }
+        .env-front {
+            z-index: 3;
+            background: linear-gradient(170deg, #a82638, #7d1626);
+            clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%);
+        }
+        .env-flap {
+            z-index: 4; transform-origin: top center;
+            background: linear-gradient(180deg, #bb2f43, #8e1b2c);
+            clip-path: polygon(0 0, 100% 0, 50% 60%);
+            transition: transform 0.7s ease, z-index 0s 0.35s, opacity 0.9s ease;
+        }
+        .env-seal {
+            position: absolute; left: 50%; top: 60%; z-index: 5;
+            width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #fbe7a6, #d9a93f 55%, #a7761f);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--red); font-size: 26px;
+            transition: transform 0.45s ease, opacity 0.45s ease;
+            animation: seal-glow 2.4s ease-in-out infinite;
+        }
+        @keyframes seal-glow { 0%, 100% { box-shadow: 0 3px 10px rgba(0,0,0,.4), inset 0 -3px 6px rgba(0,0,0,.25), 0 0 0 rgba(243,217,139,0); } 50% { box-shadow: 0 3px 10px rgba(0,0,0,.4), inset 0 -3px 6px rgba(0,0,0,.25), 0 0 22px rgba(243,217,139,.7); } }
+        .env-to {
+            position: absolute; left: 0; right: 0; bottom: 13%; z-index: 4;
+            text-align: center; color: var(--gold); font-size: 17px; letter-spacing: 2px;
+            transition: opacity 0.4s ease;
+        }
+        .invite-tip {
+            position: absolute; left: 50%; top: calc(100% + 34px); transform: translateX(-50%);
+            white-space: nowrap; color: rgba(243, 217, 139, 0.85); font-size: 14px; letter-spacing: 3px;
+            animation: tip-breathe 2s ease-in-out infinite; transition: opacity 0.4s ease;
+        }
+        @keyframes tip-breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+        #invite.s-open .env-flap { transform: rotateX(180deg); z-index: 1; }
+        #invite.s-open .env-seal { transform: translateY(30px) scale(0.4); opacity: 0; }
+        #invite.s-open .env-to, #invite.s-open .invite-tip { opacity: 0; animation: none; }
+        #invite.s-out .env-back, #invite.s-out .env-front { transform: translateY(75vh) rotate(6deg); opacity: 0; }
+        #invite.s-out .env-flap { transform: translateY(75vh) rotate(6deg) rotateX(180deg); opacity: 0; }
+
+        /* 贺卡：先藏在信封里，抽出后移到中间，封面向上翻开 */
+        .letter {
+            position: absolute; left: 50%; top: 50%; z-index: 2;
+            width: calc(var(--w) * 0.9); height: calc(var(--h) * 0.82);
+            transform-origin: top center; transform-style: preserve-3d;
+            transform: translate(-50%, -46%);
+            transition: transform 0.9s cubic-bezier(.3, .7, .3, 1), opacity 1.1s ease;
+        }
+        #invite.s-rise .letter { transform: translate(-50%, -46%) translateY(-110%); }
+        #invite.s-out .letter { z-index: 6; transform: translate(-50%, 0) scale(1.15); }
+        #invite.s-leave .letter {
+            transform: translate(-50%, -150%) scale(0.12); opacity: 0;
+            transition: transform 1.1s cubic-bezier(.5, 0, .75, 0), opacity 1.1s ease;
+        }
+        .card-inside {
+            position: absolute; inset: 0; border-radius: 6px; box-sizing: border-box;
+            padding: 14px 22px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+            background: linear-gradient(170deg, #fdf8ec, #f3e9d2);
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4), inset 0 0 0 6px #fbf4e4, inset 0 0 0 7px rgba(190, 150, 70, 0.55);
+            color: #5a4030; text-align: center;
+        }
+        .card-inside .deco { color: #c9a043; font-size: 11px; letter-spacing: 6px; opacity: 0.8; }
+        .card-inside .to { align-self: flex-start; font-size: 13px; color: #a2782f; letter-spacing: 1px; }
+        .card-inside .msg { line-height: 1.55; white-space: pre-wrap; letter-spacing: 1px; }
+        .card-inside .from { align-self: flex-end; font-size: 12px; color: #a2782f; letter-spacing: 1px; }
+        .card-cover {
+            position: absolute; inset: 0; transform-origin: top center; transform-style: preserve-3d;
+            transform: translateZ(1px);
+            transition: transform 1.2s cubic-bezier(.4, .1, .2, 1);
+        }
+        #invite.s-unfold .card-cover { transform: translateZ(1px) rotateX(180deg); }
+        .cover-front, .cover-back {
+            position: absolute; inset: 0; border-radius: 6px; overflow: hidden;
+            backface-visibility: hidden; -webkit-backface-visibility: hidden;
+            background:
+                radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1.6px) 0 0 / 16px 16px,
+                radial-gradient(circle at 30% 20%, #1d5c3c, #0d3320);
+            box-shadow: inset 0 0 0 6px var(--green), inset 0 0 0 7px rgba(243, 217, 139, 0.75),
+                        inset 0 0 0 10px var(--green), inset 0 0 0 11px rgba(243, 217, 139, 0.35);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        }
+        .cover-back { transform: rotateX(180deg); color: rgba(243, 217, 139, 0.75); font-size: 13px; letter-spacing: 3px; }
+        .cover-front::after {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.16) 50%, transparent 60%);
+            background-size: 250% 100%; animation: cover-shine 3.5s ease-in-out infinite;
+        }
+        @keyframes cover-shine { 0% { background-position: 120% 0; } 60%, 100% { background-position: -120% 0; } }
+        .cover-title { font-family: 'Cinzel', serif; color: var(--gold); font-size: 22px; letter-spacing: 2px; text-shadow: 0 0 12px rgba(243, 217, 139, 0.4); }
+        .cover-sub { color: #fff3d6; font-size: 13px; letter-spacing: 6px; opacity: 0.85; }
+        .invite-go {
+            position: absolute; left: 50%; top: calc(50% + var(--h) * 0.95 + 18px); transform: translateX(-50%);
+            padding: 9px 22px; border-radius: 999px; white-space: nowrap; cursor: pointer;
+            background: rgba(243, 217, 139, 0.92); color: #3a2410; font-size: 15px; letter-spacing: 3px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+            opacity: 0; pointer-events: none; transition: opacity 0.6s ease;
+        }
+        #invite.s-ready .invite-go { opacity: 1; pointer-events: auto; animation: go-pulse 1.8s ease-in-out infinite; }
+        #invite.s-leave .invite-go { opacity: 0; }
+        @keyframes go-pulse { 0%, 100% { box-shadow: 0 6px 20px rgba(0,0,0,.35), 0 0 0 0 rgba(243,217,139,.5); } 50% { box-shadow: 0 6px 20px rgba(0,0,0,.35), 0 0 0 10px rgba(243,217,139,0); } }
 
         #card-panel {
             position: absolute; top: 50%; left: 50%;
@@ -425,6 +543,40 @@
 </head>
 <body>
 
+    <div id="invite">
+        <div class="invite-stage">
+            <div class="env-back"></div>
+            <div class="letter">
+                <div class="card-inside">
+                    <div class="deco">✦ ❄ ✦</div>
+                    <div class="to"></div>
+                    <div class="msg"></div>
+                    <div class="from"></div>
+                </div>
+                <div class="card-cover">
+                    <div class="cover-front">
+                        <svg width="46" height="56" viewBox="0 0 60 72" aria-hidden="true">
+                            <path d="M30 12 L41 27 H19 Z" fill="#f3d98b" opacity="0.95"/>
+                            <path d="M30 21 L47 42 H13 Z" fill="#f3d98b" opacity="0.85"/>
+                            <path d="M30 31 L53 59 H7 Z" fill="#f3d98b" opacity="0.75"/>
+                            <rect x="26.5" y="59" width="7" height="8" rx="1" fill="#c9a043"/>
+                            <circle cx="24" cy="38" r="1.8" fill="#d61f3a"/><circle cx="37" cy="48" r="1.8" fill="#d61f3a"/><circle cx="27" cy="53" r="1.8" fill="#fff6dc"/>
+                            <path d="M30 2 l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z" fill="#fff1c2"/>
+                        </svg>
+                        <div class="cover-title">Merry Christmas</div>
+                        <div class="cover-sub">圣诞快乐</div>
+                    </div>
+                    <div class="cover-back">✦ WITH LOVE ✦</div>
+                </div>
+            </div>
+            <div class="env-front"></div>
+            <div class="env-flap"></div>
+            <div class="env-seal">❄</div>
+            <div class="env-to"></div>
+            <div class="invite-tip">轻点信封，打开贺卡</div>
+            <div class="invite-go">走进圣诞夜 ✨</div>
+        </div>
+    </div>
     <div id="loader">
         <div class="spinner"></div>
         <div class="loader-text">正在装点圣诞树…</div>
@@ -462,11 +614,6 @@
 
     <div id="ui-layer">
         <h1>圣诞快乐</h1>
-        <div id="greeting">
-            <div class="to"></div>
-            <div class="msg"></div>
-            <div class="from"></div>
-        </div>
         
         <div class="controls-wrapper">
             <div class="control-btn" id="menu-btn">☰</div>
@@ -647,8 +794,7 @@
             createFireworks();
             createRibbon();
             createTwinkleLights();
-            startIntro();
-            if (!coachSeen()) setTimeout(startCoach, (INTRO.starAt + 2.5) * 1000);
+            prepareIntro();
             loadPredefinedImages();
             restoreSavedPhotos();
             setupPostProcessing();
@@ -659,7 +805,7 @@
             const loader = document.getElementById('loader');
             loader.style.opacity = 0;
             setTimeout(() => loader.remove(), 800);
-            showGreeting();
+            setupInvite();
 
             animate();
         }
@@ -1682,7 +1828,7 @@
 
         function updateTree(dt) {
             // 聚合成树慢一点更有仪式感，散开快一点更干脆
-            const target = STATE.mode === 'TREE' ? 0 : 1;
+            const target = (introState.started && STATE.mode === 'TREE') ? 0 : 1;
             const step = dt * (target ? 0.8 : 0.4);
             morph.value += THREE.MathUtils.clamp(target - morph.value, -step, step);
             foliage.material.uniforms.uMorph.value = morph.value;
@@ -1903,21 +2049,49 @@
             return { to: params.get('to') || '', msg: params.get('msg') || '', from: params.get('from') || '' };
         })();
 
-        // 星星点亮时出现树顶的一句话；贺卡链接打开时换成链接里的祝福
-        function showGreeting() {
+        // 走进圣诞夜：树开始聚合，标题稍后隐去；贺卡链接在星星点亮时放一朵爱心烟花
+        function beginStory() {
+            startIntro();
+            document.body.classList.remove('pre-story');
             setTimeout(() => document.body.classList.add('quiet'), (INTRO.starAt + 7) * 1000);
-            const isCard = Boolean(card.to || card.msg);
-            const message = card.msg || SITE.starMessage;
-            if (!isCard && !message) return;
-            const box = document.getElementById('greeting');
-            box.querySelector('.to').textContent = card.to ? `To ${card.to}` : '';
-            box.querySelector('.msg').textContent = message;
-            box.querySelector('.from').textContent = card.from ? `— ${card.from}` : '';
-            box.classList.toggle('card', isCard);
-            setTimeout(() => {
-                box.classList.add('show');
-                if (isCard) launchHeartFirework();
-            }, (INTRO.starAt + 0.4) * 1000);
+            if (card.to || card.msg) setTimeout(launchHeartFirework, (INTRO.starAt + 0.4) * 1000);
+            if (!coachSeen()) setTimeout(startCoach, (INTRO.starAt + 2.5) * 1000);
+        }
+
+        // --- 开场贺卡：信封 → 抽出贺卡 → 翻开读祝福 → 飞向树顶 ---
+        function setupInvite() {
+            const el = document.getElementById('invite');
+            document.body.classList.add('pre-story');
+            const msg = card.msg || SITE.starMessage || '圣诞快乐';
+            el.querySelector('.env-to').textContent = card.to ? `To ${card.to}` : '一封给你的圣诞贺卡';
+            el.querySelector('.card-inside .to').textContent = card.to ? `To ${card.to}` : '致 正在看这张贺卡的你';
+            const msgEl = el.querySelector('.card-inside .msg');
+            msgEl.textContent = msg;
+            msgEl.style.fontSize = msg.length > 48 ? '13px' : msg.length > 24 ? '15px' : '18px';
+            el.querySelector('.card-inside .from').textContent = card.from ? `— ${card.from}` : `— ${new Date().getFullYear()} · 圣诞`;
+
+            const steps = [['s-open', 0], ['s-rise', 650], ['s-out', 1550], ['s-unfold', 2300], ['s-ready', 3400]];
+            const open = () => {
+                if (el.classList.contains('s-open')) return;
+                // 这一下点击也解锁了浏览器的声音，顺势放起八音盒
+                if (!music.playing) toggleMusic();
+                steps.forEach(([cls, delay]) => setTimeout(() => el.classList.add(cls), delay));
+            };
+            const enter = (e) => {
+                e.stopPropagation();
+                if (el.classList.contains('s-leave')) return;
+                el.classList.add('s-leave');
+                beginStory();
+                setTimeout(() => el.remove(), 1300);
+            };
+            el.querySelector('.invite-stage').addEventListener('click', open);
+            el.querySelector('.invite-go').addEventListener('click', enter);
+            const onKey = (e) => {
+                if (!el.isConnected) return window.removeEventListener('keydown', onKey);
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                if (el.classList.contains('s-ready')) enter(e); else open();
+            };
+            window.addEventListener('keydown', onKey);
         }
 
         let captionTarget = null;
@@ -2040,23 +2214,29 @@
 
         // --- 开场动画：镜头从远处推近，粒子从星云聚合成树，最后星星点亮 ---
         const INTRO = { duration: 4.5, starAt: 3.2, from: new THREE.Vector3(0, 28, 110) };
-        const introState = { start: 0, done: false };
+        // 打开贺卡之前停在远处的星云里，点"走进圣诞夜"后才开始聚合
+        const introState = { start: 0, started: false, done: false };
         const cameraHome = new THREE.Vector3();
 
-        function startIntro() {
+        function prepareIntro() {
             cameraHome.copy(camera.position);
             camera.position.copy(INTRO.from);
             camera.lookAt(0, cameraHome.y, 0);
             particleSystem.forEach(p => p.mesh.position.copy(p.posScatter));
+        }
+
+        function startIntro() {
+            introState.started = true;
             introState.start = clock.elapsedTime;
         }
 
         function introProgress() {
+            if (!introState.started) return 0;
             return Math.min(1, (clock.elapsedTime - introState.start) / INTRO.duration);
         }
 
         function updateIntro() {
-            if (introState.done) return;
+            if (introState.done || !introState.started) return;
             const t = introProgress();
             const ease = 1 - Math.pow(1 - t, 3);
             camera.position.lerpVectors(INTRO.from, cameraHome, ease);
@@ -2065,7 +2245,7 @@
         }
 
         function updateStar(dt) {
-            if (!starMesh) return;
+            if (!starMesh || !introState.started) return;
             const sinceLit = clock.elapsedTime - introState.start - INTRO.starAt;
             if (sinceLit < 0) return;
             // 弹出时略微过冲，再回到原尺寸
@@ -2597,7 +2777,8 @@
             }
             mainGroup.rotation.y = STATE.rotation.y;
             mainGroup.rotation.x = STATE.rotation.x;
-            particleSystem.forEach(p => p.update(dt, STATE.mode, STATE.focusTarget));
+            const sceneMode = introState.started ? STATE.mode : 'SCATTER';
+            particleSystem.forEach(p => p.update(dt, sceneMode, STATE.focusTarget));
             updateTree(dt);
             updateSnow(dt);
             updateEnvironment();
