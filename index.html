@@ -1,0 +1,1725 @@
+<!--
+  - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
+  - @Author: wp/electronicminer
+  - @Date: 2025-12-08
+  - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
+  - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Grand Luxury Tree - Christmas Edition</title>
+    
+    <!-- 引入不蒜子脚本 -->
+    <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+    <style>
+        /* 修改背景为深色渐变 */
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background: radial-gradient(circle at center, #0f2027 0%, #203a43 50%, #2c5364 100%); 
+            background-color: #050d1a; 
+            font-family: 'Times New Roman', serif; 
+            touch-action: none; 
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; cursor: grab; }
+        #canvas-container:active { cursor: grabbing; }
+
+        /* UI Overlay */
+        #ui-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 10; pointer-events: none;
+            display: flex; flex-direction: column; 
+            align-items: center;
+            padding-top: 40px;
+            box-sizing: border-box;
+            transition: opacity 0.5s ease;
+        }
+        
+        .ui-hidden { opacity: 0 !important; pointer-events: none !important; }
+
+        /* Loading */
+        #loader {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #050d1a; z-index: 100;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.8s ease-out;
+        }
+        .loader-text {
+            color: #d4af37; font-size: 14px; letter-spacing: 4px; margin-top: 20px;
+            text-transform: uppercase; font-weight: 100;
+        }
+        .spinner {
+            width: 40px; height: 40px; border: 1px solid rgba(212, 175, 55, 0.2); 
+            border-top: 1px solid #d4af37; border-radius: 50%; 
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Typography */
+        h1 { 
+            color: #fceea7; font-size: 8vw; 
+            max-size: 56px; margin: 0; font-weight: 400; 
+            letter-spacing: 6px; 
+            text-shadow: 0 0 50px rgba(252, 238, 167, 0.6); 
+            background: linear-gradient(to bottom, #fff, #eebb66);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            font-family: 'Cinzel', 'Times New Roman', 'Songti SC', 'Noto Serif SC', serif;
+            opacity: 0.9; transition: opacity 0.5s ease;
+            text-align: center; pointer-events: none;
+        }
+        @media (min-width: 768px) { h1 { font-size: 56px; } }
+
+        /* Controls */
+        .controls-wrapper {
+            position: absolute; top: 100px; right: 20px;        
+            pointer-events: auto;
+            display: flex; flex-direction: column; align-items: flex-end;
+            gap: 10px; z-index: 20;
+            transition: opacity 0.5s ease;
+        }
+/* <!--
+  - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
+  - @Author: wp/electronicminer
+  - @Date: 2025-12-08
+  - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
+  - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+--> */
+        .btn-group {
+            display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
+        }
+
+        .control-btn {
+            background: rgba(20, 20, 20, 0.6); 
+            border: 1px solid rgba(212, 175, 55, 0.4); 
+            color: #d4af37; padding: 10px 20px; 
+            cursor: pointer; text-transform: uppercase; 
+            letter-spacing: 2px; font-size: 10px;
+            transition: all 0.4s;
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(5px); min-width: 120px;
+        }
+        
+        .control-btn.active {
+            background: rgba(212, 175, 55, 0.8); color: #000;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.6);
+        }
+        .control-btn:hover { 
+            background: #d4af37; color: #000; 
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+        }
+        
+        .hint-text {
+            color: rgba(212, 175, 55, 0.5); font-size: 9px;
+            letter-spacing: 1px; text-transform: uppercase;
+            text-align: right; margin-top: 5px; max-width: 200px;
+        }
+
+        input[type="file"] { display: none; }
+
+        /* 照片回忆：点开照片时显示日期和一句话 */
+        #memory-caption {
+            position: absolute; bottom: 110px; left: 50%;
+            transform: translate(-50%, 10px);
+            max-width: 80vw; text-align: center;
+            pointer-events: none; z-index: 30;
+            padding: 14px 28px; border-radius: 12px;
+            background: rgba(5, 13, 26, 0.7);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+            font-family: 'Songti SC', 'Noto Serif SC', serif;
+            opacity: 0; transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        #memory-caption.show { opacity: 1; transform: translate(-50%, 0); }
+        #memory-caption .date { color: #d4af37; font-size: 13px; letter-spacing: 3px; }
+        #memory-caption .text {
+            color: #fff; font-size: 20px; margin-top: 8px;
+            text-shadow: 0 0 12px rgba(0, 0, 0, 0.8), 0 0 20px rgba(252, 238, 167, 0.4);
+        }
+
+        /* 专属贺卡 */
+        #greeting {
+            margin-top: 18px; max-width: 80vw;
+            text-align: center; color: #fceea7; pointer-events: none;
+            opacity: 0; transform: translateY(10px);
+            transition: opacity 1.5s ease, transform 1.5s ease;
+        }
+        #greeting.show { opacity: 1; transform: none; }
+        body.memory-open #greeting { opacity: 0; }
+        #greeting .to { font-size: 22px; letter-spacing: 3px; }
+        #greeting .msg {
+            font-size: 18px; font-family: 'Songti SC', 'Noto Serif SC', serif; letter-spacing: 1px; margin-top: 8px; color: #fff; white-space: pre-wrap;
+            text-shadow: 0 0 10px rgba(252, 238, 167, 0.5);
+        }
+        #greeting .from { font-size: 13px; margin-top: 8px; color: rgba(212, 175, 55, 0.8); }
+
+        #card-panel {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(320px, 85vw); padding: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid #d4af37; border-radius: 8px;
+            color: #d4af37; z-index: 200;
+            display: none; flex-direction: column; gap: 10px;
+        }
+        #card-panel.open { display: flex; }
+        #card-panel input, #card-panel textarea {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 4px;
+            color: #fff; padding: 8px; font-family: inherit; font-size: 14px; resize: none;
+            user-select: text; -webkit-user-select: text;
+        }
+        #card-panel .tip { font-size: 11px; color: rgba(212, 175, 55, 0.6); }
+        #card-panel .row { display: flex; gap: 10px; justify-content: flex-end; }
+        #card-panel .row .control-btn { min-width: 0; }
+
+        /* Mode Buttons (Bottom) */
+        #mode-bar {
+            position: absolute; bottom: 30px; left: 50%;
+            transform: translateX(-50%);
+            display: flex; gap: 15px;
+            z-index: 20; pointer-events: auto;
+        }
+        .mode-btn {
+            width: 50px; height: 50px; border-radius: 50%;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid #d4af37;
+            color: #d4af37; font-size: 20px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.3s;
+            backdrop-filter: blur(4px);
+        }
+        .mode-btn:active { transform: scale(0.9); background: #d4af37; color: #000; }
+        
+        /* Webcam feedback */
+        #webcam-wrapper {
+            position: absolute; bottom: 100px; left: 20px;         
+            width: 120px; height: 90px;
+            border: 1px solid rgba(212, 175, 55, 0.5); 
+            box-shadow: 0 0 20px rgba(0,0,0,0.9);
+            border-radius: 4px; overflow: hidden; 
+            opacity: 0; pointer-events: none;
+            z-index: 50; background: #000;
+            transition: opacity 0.5s ease; 
+        }
+        #webcam { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+        #debug-info {
+            position: absolute; bottom: 5px; left: 5px;
+            color: rgba(212, 175, 55, 0.6); font-size: 10px;
+            font-family: monospace; pointer-events: none; z-index: 51;
+            width: 100%; text-align: center;
+        }
+        
+        #msg-box {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid #d4af37;
+            padding: 20px; color: #d4af37;
+            z-index: 200; text-align: center;
+            display: none; border-radius: 8px; min-width: 200px;
+        }
+/* <!--
+  - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
+  - @Author: wp/electronicminer
+  - @Date: 2025-12-08
+  - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
+  - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+--> */
+        /* -------------------------------------------
+           【全新升级】Luxury Stats Dashboard 样式
+           ------------------------------------------- */
+        #footer-stats {
+            position: absolute;
+            bottom: 25px;
+            right: 25px;
+            z-index: 40;
+            pointer-events: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            /* 整体磨砂玻璃面板效果 */
+            background: rgba(8, 15, 25, 0.75);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            width: 200px; /* 固定宽度，确保整齐 */
+            transition: all 0.3s ease;
+            
+            /* 【修改】确保动画过渡自然 */
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 专门优化地图容器 */
+        .map-container {
+            width: 100%;
+            height: 100px; /* 控制高度 */
+            overflow: hidden;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            background: #000; /* 地图加载前的背景 */
+        }
+
+        .map-container script, 
+        .map-container iframe,
+        .map-container img {
+            filter: opacity(0.9) contrast(1.1); 
+            transition: filter 0.3s;
+        }
+        .map-container:hover script,
+        .map-container:hover iframe {
+            filter: opacity(1) contrast(1);
+        }
+
+        .stats-title {
+            font-family: 'Cinzel', serif;
+            color: rgba(212, 175, 55, 0.9);
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-align: center;
+            margin-bottom: 5px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.15);
+            padding-bottom: 5px;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #ccc;
+        }
+
+        .stats-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stats-value {
+            font-family: 'Cinzel', serif; /* 使用高级衬线体 */
+            color: #fff;
+            font-weight: bold;
+            font-size: 14px;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
+        }
+    </style>
+    
+    <style>
+        /* 字体本地化，避免国内无法访问 Google Fonts */
+        @font-face {
+            font-family: 'Cinzel';
+            font-weight: 400 900;
+            font-display: swap;
+            src: url('./vendor/fonts/cinzel-latin.woff2') format('woff2');
+        }
+    </style>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "./vendor/three/build/three.module.js",
+                "three/addons/": "./vendor/three/addons/",
+                "@mediapipe/tasks-vision": "./vendor/mediapipe/vision_bundle.mjs"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="spinner"></div>
+        <div class="loader-text">Loading Memories</div>
+    </div>
+    
+    <div id="msg-box"></div>
+
+    <div id="memory-caption">
+        <div class="date"></div>
+        <div class="text"></div>
+    </div>
+
+    <div id="card-panel">
+        <div>💌 Make a Card</div>
+        <input id="card-to" maxlength="20" placeholder="To: 小明">
+        <textarea id="card-msg" rows="3" maxlength="100" placeholder="圣诞快乐，愿你被温柔以待"></textarea>
+        <input id="card-from" maxlength="20" placeholder="From: 你的名字">
+        <div class="tip">Photos stay on this device and are not included in the link.</div>
+        <div class="row">
+            <div class="control-btn" id="card-cancel">Cancel</div>
+            <div class="control-btn" id="card-copy">Copy Link</div>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+        <h1>Merry Christmas</h1>
+        <div id="greeting">
+            <div class="to"></div>
+            <div class="msg"></div>
+            <div class="from"></div>
+        </div>
+        
+        <div class="controls-wrapper">
+            <div class="btn-group">
+                <div class="control-btn" id="cam-btn">✋ Magic Hands</div>
+                <div class="control-btn" id="card-btn">💌 Make Card</div>
+                <label class="control-btn">
+                    Select Folder
+                    <input type="file" id="folder-input" webkitdirectory directory multiple>
+                </label>
+                <label class="control-btn">
+                    Select Files
+                    <input type="file" id="file-input" multiple accept="image/*">
+                </label>
+                <div class="control-btn" id="clear-btn">Clear Photos</div>
+            </div>
+            <!-- 【修改】添加了 Press 'S' for Stats 的提示 -->
+            <div class="hint-text">拖动旋转 · 点照片翻开回忆 · 双击散开</div>
+        </div>
+
+        <!-- 触屏模式切换按钮 -->
+        <div id="mode-bar">
+            <div class="mode-btn" onclick="setMode('TREE')" title="Tree Mode">🎄</div>
+            <div class="mode-btn" onclick="setMode('SCATTER')" title="Scatter Mode">✨</div>
+            <div class="mode-btn" onclick="setMode('FOCUS_RANDOM')" title="Focus Mode">🔍</div>
+            <div class="mode-btn" onclick="fireHeart()" title="Heart Firework">❤️</div>
+        </div>
+
+        <!-- 【美化版统计仪表盘】 -->
+        <!-- 【修改】添加了 class="ui-hidden" 默认隐藏 -->
+        <div id="footer-stats" class="ui-hidden">
+            <div class="stats-title">WORLDWIDE VISITORS</div>
+            
+            <div class="map-container">
+                <script type="text/javascript" id="mapmyvisitors" src="//mapmyvisitors.com/map.js?d=Do5RNQV8KlQIBDC7M2nqc53ejNLOcqy_Rhe1sAITZa8&cl=d4af37&w=a"></script>
+            </div>
+<!--
+  - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
+  - @Author: wp/electronicminer
+  - @Date: 2025-12-08
+  - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
+  - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+--> 
+            <div class="stats-row">
+                <div class="stats-item" title="Total Page Views">
+                    <span>👁</span>
+                    <span id="busuanzi_container_site_pv" style="display:none">
+                        <span id="busuanzi_value_site_pv" class="stats-value">...</span>
+                    </span>
+                </div>
+                
+                <div class="stats-item" title="Total Visitors">
+                    <span>👤</span>
+                    <span id="busuanzi_container_site_uv" style="display:none">
+                        <span id="busuanzi_value_site_uv" class="stats-value">...</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="webcam-wrapper">
+        <video id="webcam" autoplay playsinline webkit-playsinline></video>
+    </div>
+    <div id="debug-info">Show your hand</div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; 
+        import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+        import { SITE, MEMORIES } from './memories.js';
+
+        // --- 核心配置 ---
+        const CONFIG = {
+            colors: {
+                bg: 0x050d1a, 
+                fog: 0x050d1a,
+                champagneGold: 0xffd966,
+                needleDeep: 0x0a2e17,
+                needle: 0x1d5e32,
+                needleTip: 0x6fae5c,
+                frost: 0xe8f4ff,
+                trunk: 0x4a2e1a,
+            },
+            particles: {
+                snowCount: 1000,
+                treeHeight: 24,  
+                treeRadius: 8    
+            },
+            camera: { y: 3, z: 60 }
+        };
+
+        const STATE = {
+            mode: 'TREE', 
+            focusIndex: -1, 
+            focusTarget: null,
+            hand: { detected: false, x: 0, y: 0 },
+            rotation: { x: 0, y: 0 },
+            touch: { active: false, startX: 0, startY: 0, lastX: 0, lastY: 0 }
+        };
+
+        let scene, camera, renderer, composer;
+        let mainGroup; 
+        let clock = new THREE.Clock();
+        let particleSystem = []; 
+        let photoMeshGroup = new THREE.Group();
+        let handLandmarker, video;
+        let caneTexture; 
+        let snowSystem;
+        let starMesh, starHalo;
+        let ribbonSystem, twinkleSystem;
+        let raycaster = new THREE.Raycaster();
+        let mouse = new THREE.Vector2();
+        
+        const debugInfo = document.getElementById('debug-info');
+        const camBtn = document.getElementById('cam-btn');
+        let isCameraRunning = false;
+
+        // 全局暴露给HTML按钮调用
+        window.setMode = (mode) => {
+            if (mode === 'FOCUS_RANDOM') {
+                STATE.mode = 'FOCUS';
+                const photos = particleSystem.filter(p => p.type === 'PHOTO');
+                if (photos.length) STATE.focusTarget = photos[Math.floor(Math.random()*photos.length)].mesh;
+            } else {
+                STATE.mode = mode;
+                if (mode === 'TREE') STATE.focusTarget = null;
+            }
+        };
+
+        window.fireHeart = () => launchHeartFirework();
+
+        async function init() {
+            document.title = SITE.title;
+            document.querySelector('h1').textContent = SITE.title;
+            initThree();
+            setupEnvironment(); 
+            setupLights();
+            createTextures();
+            createTree();
+            createSnow();
+            createFireworks();
+            createRibbon();
+            createTwinkleLights();
+            startIntro();
+            loadPredefinedImages();
+            restoreSavedPhotos();
+            setupPostProcessing();
+            setupEvents();
+            setupTouchAndClick(); 
+            setupCardPanel();
+            
+            const loader = document.getElementById('loader');
+            loader.style.opacity = 0;
+            setTimeout(() => loader.remove(), 800);
+            showGreeting();
+
+            animate();
+        }
+// <!--
+//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
+//   - @Author: wp/electronicminer
+//   - @Date: 2025-12-08
+//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
+//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+// --> 
+        function setupTouchAndClick() {
+            const container = document.getElementById('canvas-container');
+            container.addEventListener('pointerdown', (e) => {
+                STATE.touch.active = true;
+                STATE.touch.startX = e.clientX;
+                STATE.touch.startY = e.clientY;
+                STATE.touch.lastX = e.clientX;
+                STATE.touch.lastY = e.clientY;
+            });
+            window.addEventListener('pointermove', (e) => {
+                if (!STATE.touch.active) return;
+                const deltaX = e.clientX - STATE.touch.lastX;
+                const deltaY = e.clientY - STATE.touch.lastY;
+                STATE.rotation.y += deltaX * 0.005;
+                STATE.rotation.x += deltaY * 0.002;
+                STATE.rotation.x = Math.max(-0.5, Math.min(0.5, STATE.rotation.x));
+                STATE.touch.lastX = e.clientX;
+                STATE.touch.lastY = e.clientY;
+            });
+            window.addEventListener('pointerup', (e) => {
+                STATE.touch.active = false;
+            });
+            container.addEventListener('click', (e) => {
+                const moveDist = Math.hypot(e.clientX - STATE.touch.startX, e.clientY - STATE.touch.startY);
+                if (moveDist > 10) return; 
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(photoMeshGroup.children, true);
+                let clickedPhoto = null;
+                for (let hit of intersects) {
+                    let obj = hit.object;
+                    while(obj.parent && obj.parent !== mainGroup && obj.parent !== photoMeshGroup) {
+                        obj = obj.parent;
+                    }
+                    const particle = particleSystem.find(p => p.mesh === obj && p.type === 'PHOTO');
+                    if (particle) { clickedPhoto = particle; break; }
+                }
+                if (clickedPhoto) {
+                    STATE.mode = 'FOCUS';
+                    STATE.focusTarget = clickedPhoto.mesh;
+                } else {
+                    if (STATE.mode === 'FOCUS') {
+                        STATE.mode = 'TREE';
+                        STATE.focusTarget = null;
+                    }
+                }
+            });
+            let lastTap = 0;
+            container.addEventListener('touchend', (e) => {
+                const currentTime = new Date().getTime();
+                const tapLength = currentTime - lastTap;
+                if (tapLength < 300 && tapLength > 0) {
+                    STATE.mode = (STATE.mode === 'SCATTER') ? 'TREE' : 'SCATTER';
+                    e.preventDefault();
+                }
+                lastTap = currentTime;
+            });
+        }
+// <!--
+//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
+//   - @Author: wp/electronicminer
+//   - @Date: 2025-12-08
+//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
+//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+// --> 
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(CONFIG.colors.bg);
+            scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.009);
+            camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, CONFIG.camera.y, CONFIG.camera.z); 
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            container.appendChild(renderer.domElement);
+            mainGroup = new THREE.Group();
+            mainGroup.position.y = 1; // 树下的礼物露出来，不被底部按钮挡住
+            scene.add(mainGroup);
+        }
+
+        function setupEnvironment() {
+            const pmremGenerator = new THREE.PMREMGenerator(renderer);
+            scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+        }
+
+        function setupLights() {
+            const ambient = new THREE.AmbientLight(0xffffff, 0.35);
+            scene.add(ambient);
+            const innerLight = new THREE.PointLight(0xffaa44, 10, 22);
+            innerLight.position.set(0, 0, 0);
+            mainGroup.add(innerLight);
+            const spotGold = new THREE.SpotLight(0xffd9a0, 3000);
+            spotGold.position.set(30, 40, 40); spotGold.angle = 0.5; spotGold.penumbra = 0.6;
+            scene.add(spotGold);
+            const spotBlue = new THREE.SpotLight(0x6688ff, 1400);
+            spotBlue.position.set(-30, 20, -30);
+            scene.add(spotBlue);
+            const fill = new THREE.DirectionalLight(0xffeedd, 1.0);
+            fill.position.set(0, 0, 50);
+            scene.add(fill);
+        }
+
+        function setupPostProcessing() {
+            const renderScene = new RenderPass(scene, camera);
+            const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+            // 阈值设在 1.0：只有彩灯、星星这类超过白色的亮度才泛光，照片和枝叶保持清晰
+            bloomPass.threshold = 1.0; bloomPass.strength = 0.7; bloomPass.radius = 0.35;
+            composer = new EffectComposer(renderer);
+            composer.addPass(renderScene);
+            composer.addPass(bloomPass);
+        }
+
+        function createTextures() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128; canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,128,128);
+            ctx.fillStyle = '#880000'; ctx.beginPath();
+            for(let i=-128; i<256; i+=32) {
+                ctx.moveTo(i, 0); ctx.lineTo(i+32, 128); ctx.lineTo(i+16, 128); ctx.lineTo(i-16, 0);
+            }
+            ctx.fill();
+            caneTexture = new THREE.CanvasTexture(canvas);
+            caneTexture.wrapS = THREE.RepeatWrapping; caneTexture.wrapT = THREE.RepeatWrapping;
+            caneTexture.repeat.set(3, 3);
+        }
+
+        function createSnow() {
+            const geometry = new THREE.BufferGeometry();
+            const vertices = []; const velocities = [];
+            const canvas = document.createElement('canvas');
+            canvas.width = 32; canvas.height = 32;
+            const context = canvas.getContext('2d');
+            context.fillStyle = 'white'; context.beginPath();
+            context.arc(16, 16, 16, 0, Math.PI * 2); context.fill();
+            const snowTexture = new THREE.CanvasTexture(canvas);
+            for (let i = 0; i < CONFIG.particles.snowCount; i++) {
+                vertices.push(THREE.MathUtils.randFloatSpread(100), THREE.MathUtils.randFloatSpread(60), THREE.MathUtils.randFloatSpread(60));
+                velocities.push(Math.random() * 0.2 + 0.1, Math.random() * 0.05);
+            }
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geometry.setAttribute('userData', new THREE.Float32BufferAttribute(velocities, 2));
+            const material = new THREE.PointsMaterial({
+                color: 0xffffff, size: 0.4, map: snowTexture, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false
+            });
+            snowSystem = new THREE.Points(geometry, material);
+            scene.add(snowSystem);
+        }
+// <!--
+//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
+//   - @Author: wp/electronicminer
+//   - @Date: 2025-12-08
+//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
+//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+// --> 
+        function updateSnow() {
+            if (!snowSystem) return;
+            const positions = snowSystem.geometry.attributes.position.array;
+            const userData = snowSystem.geometry.attributes.userData.array;
+            for (let i = 0; i < CONFIG.particles.snowCount; i++) {
+                const fallSpeed = userData[i * 2];
+                positions[i * 3 + 1] -= fallSpeed;
+                const swaySpeed = userData[i * 2 + 1];
+                positions[i * 3] += Math.sin(clock.elapsedTime * 2 + i) * swaySpeed * 0.1;
+                if (positions[i * 3 + 1] < -30) {
+                    positions[i * 3 + 1] = 30;
+                    positions[i * 3] = THREE.MathUtils.randFloatSpread(100);
+                    positions[i * 3 + 2] = THREE.MathUtils.randFloatSpread(60);
+                }
+            }
+            snowSystem.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // 照片挂饰：每张照片一个独立对象，在树形 / 散开 / 聚焦之间插值
+        class Particle {
+            constructor(mesh, type) {
+                this.mesh = mesh; this.type = type;
+                this.posTree = new THREE.Vector3(); this.posScatter = new THREE.Vector3();
+                this.baseScale = mesh.scale.x;
+                this.spinSpeed = new THREE.Vector3((Math.random()-0.5)*0.3, (Math.random()-0.5)*0.3, (Math.random()-0.5)*0.3);
+                const rScatter = 8 + Math.random()*12;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                this.posScatter.set(rScatter * Math.sin(phi) * Math.cos(theta), rScatter * Math.sin(phi) * Math.sin(theta), rScatter * Math.cos(phi));
+            }
+            update(dt, mode, focusTargetMesh) {
+                let target = (mode === 'SCATTER') ? this.posScatter : this.posTree;
+                if (mode === 'FOCUS') {
+                    if (this.mesh === focusTargetMesh) {
+                        const desiredWorldPos = new THREE.Vector3(0, CONFIG.camera.y + 1.5, CONFIG.camera.z - 22);
+                        const invMatrix = new THREE.Matrix4().copy(mainGroup.matrixWorld).invert();
+                        target = desiredWorldPos.applyMatrix4(invMatrix);
+                    } else target = this.posScatter;
+                }
+                const lerpSpeed = (mode === 'FOCUS' && this.mesh === focusTargetMesh) ? 5.0 : 2.0;
+                this.mesh.position.lerp(target, lerpSpeed * dt);
+                if (mode === 'SCATTER') {
+                    this.mesh.rotation.x += this.spinSpeed.x * dt;
+                    this.mesh.rotation.y += this.spinSpeed.y * dt;
+                    this.mesh.rotation.z += this.spinSpeed.z * dt;
+                } else if (mode === 'TREE') {
+                    this.mesh.lookAt(0, this.mesh.position.y, 0);
+                    this.mesh.rotateY(Math.PI);
+                    this.mesh.rotateZ(Math.sin(clock.elapsedTime * 1.2 + this.mesh.id) * 0.06); // 轻轻摇摆
+                }
+                if (mode === 'FOCUS' && this.mesh === focusTargetMesh) this.mesh.lookAt(camera.position);
+                let s = this.baseScale;
+                if (mode === 'SCATTER') s = this.baseScale * 2.0;
+                else if (mode === 'FOCUS') {
+                    if (this.mesh === focusTargetMesh) s = 4.5; else s = this.baseScale * 0.8;
+                }
+                this.mesh.scale.lerp(new THREE.Vector3(s,s,s), 4*dt);
+            }
+        }
+
+        function updatePhotoLayout() {
+            const photos = particleSystem.filter(p => p.type === 'PHOTO');
+            const count = photos.length;
+            if (count === 0) return;
+            const h = CONFIG.particles.treeHeight * 0.9;
+            const bottomY = -h/2; const stepY = h / count; const loops = 3;
+            photos.forEach((p, i) => {
+                const y = bottomY + stepY * i + stepY/2;
+                const normalizedH = (y + h/2) / CONFIG.particles.treeHeight;
+                // 挂在枝梢外侧一点，不被针叶挡住
+                const r = Math.max(1.5, treeSurfaceRadius(y)) + 1.6;
+                const angle = normalizedH * Math.PI * 2 * loops + (Math.PI/4);
+                p.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+            });
+        }
+// <!--
+//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
+//   - @Author: wp/electronicminer
+//   - @Date: 2025-12-08
+//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
+//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+// -->
+        // --- 树形：若干层下垂的枝叶裙摆，自下而上逐层收窄 ---
+        const TREE = { tiers: 9, foliageCount: 26000, trunkCount: 900, baubleCount: 120, caneCount: 24, giftCount: 11, floorY: -14.2 };
+        const tiers = [];
+
+        function buildTiers() {
+            const h = CONFIG.particles.treeHeight, R = CONFIG.particles.treeRadius, n = TREE.tiers;
+            for (let k = 0; k < n; k++) {
+                const tBottom = (k / n) * 0.9;
+                const tTop = Math.min(1, tBottom + 1.9 / n);
+                tiers.push({
+                    yTop: tTop * h - h / 2,
+                    height: (tTop - tBottom) * h,
+                    radius: R * Math.pow(1 - tBottom, 1.05) + 0.4,
+                    branches: 7 + (n - k) * 2,
+                    twist: Math.random() * Math.PI * 2,
+                    weight: 0
+                });
+            }
+            // 按每层表面积分配粒子
+            let total = 0;
+            tiers.forEach(t => { total += t.radius * Math.hypot(t.radius, t.height); t.weight = total; });
+            tiers.forEach(t => t.weight /= total);
+        }
+
+        function pickTier() {
+            const r = Math.random();
+            return tiers.find(t => r <= t.weight) || tiers[tiers.length - 1];
+        }
+
+        // 某个高度上枝叶最外沿的半径（层层叠叠呈锯齿状），彩灯和照片都沿着它摆放
+        function treeSurfaceRadius(y) {
+            let r = 0;
+            tiers.forEach(tier => {
+                const u = (tier.yTop - y) / tier.height;
+                if (u >= 0 && u <= 1) r = Math.max(r, tier.radius * u);
+            });
+            return r;
+        }
+
+        // 枝梢下垂量：越靠外垂得越多
+        const droop = (u) => u * u * 1.4;
+
+        function randomScatterPoint(target, minR, spread) {
+            const r = minR + Math.pow(Math.random(), 0.7) * spread;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            return target.set(r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi));
+        }
+
+        // 散开程度：0 = 树形，1 = 星云。每个粒子按自己的 delay 错开出发，聚合时自下而上成形
+        const morph = { value: 1 };
+        function morphAt(delay) {
+            const a = delay * 0.5;
+            return THREE.MathUtils.smoothstep(morph.value, a, a + 0.5);
+        }
+        function heightDelay(y) {
+            const h = CONFIG.particles.treeHeight;
+            return THREE.MathUtils.clamp(1 - (y + h / 2) / h, 0, 1) * 0.6 + Math.random() * 0.4;
+        }
+
+        // --- 针叶：几万个点由 GPU 着色器插值，散开时化成金色星光 ---
+        const FOLIAGE_VERTEX = `
+            uniform float uMorph;
+            uniform float uTime;
+            uniform float uScale;
+            attribute vec3 aScatter;
+            attribute float aSize;
+            attribute float aDelay;
+            varying vec3 vColor;
+            varying float vGlow;
+            #include <fog_pars_vertex>
+            void main() {
+                float m = smoothstep(aDelay * 0.5, aDelay * 0.5 + 0.5, uMorph);
+                vec3 drift = vec3(sin(uTime * 0.5 + aDelay * 40.0), cos(uTime * 0.4 + aDelay * 31.0), sin(uTime * 0.3 + aDelay * 23.0));
+                vec3 p = mix(position, aScatter + drift * 0.8, m);
+                // 树形时枝梢随风轻摆，越靠外摆得越多
+                float reach = length(position.xz);
+                p.xz += (1.0 - m) * vec2(sin(uTime * 1.3 + position.y * 0.7), cos(uTime * 1.1 + position.y * 0.5)) * 0.025 * reach;
+                // 近似法线做一点明暗，让树有体积感；光源固定在世界空间，树转动时明暗不跟着转
+                vec3 n = normalize(vec3(position.x, reach * 0.6 + 0.2, position.z));
+                vec3 wn = normalize(mat3(modelMatrix) * n);
+                float light = 0.45 + 0.8 * max(dot(wn, normalize(vec3(0.4, 0.6, 0.7))), 0.0);
+                vColor = mix(color * light, vec3(1.0, 0.78, 0.42) * 0.9, m * 0.75);
+                vGlow = m;
+                vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+                gl_Position = projectionMatrix * mvPosition;
+                gl_PointSize = aSize * mix(1.0, 0.55, m) * uScale / -mvPosition.z;
+                #include <fog_vertex>
+            }`;
+        const FOLIAGE_FRAGMENT = `
+            varying vec3 vColor;
+            varying float vGlow;
+            #include <fog_pars_fragment>
+            void main() {
+                float d = length(gl_PointCoord - 0.5);
+                if (d > mix(0.5, 0.36, vGlow)) discard;
+                gl_FragColor = vec4(vColor * (1.0 - d * mix(0.9, 1.6, vGlow)), 1.0);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+                #include <fog_fragment>
+            }`;
+        let foliage;
+
+        function createFoliage() {
+            const h = CONFIG.particles.treeHeight, c = CONFIG.colors;
+            const n = TREE.foliageCount + TREE.trunkCount;
+            const position = new Float32Array(n * 3), scatter = new Float32Array(n * 3), color = new Float32Array(n * 3);
+            const size = new Float32Array(n), delay = new Float32Array(n);
+            const deep = new THREE.Color(c.needleDeep), needle = new THREE.Color(c.needle), tip = new THREE.Color(c.needleTip);
+            const frost = new THREE.Color(c.frost), bark = new THREE.Color(c.trunk);
+            const col = new THREE.Color(), p = new THREE.Vector3();
+            for (let i = 0; i < n; i++) {
+                if (i < TREE.foliageCount) {
+                    const tier = pickTier();
+                    const u = Math.sqrt(Math.random());
+                    const depth = Math.pow(Math.random(), 2.2); // 0 = 枝梢表面，1 = 树心
+                    // 大部分针叶聚在一根根枝条上，少量随机填补空隙
+                    let angle = tier.twist + Math.random() * Math.PI * 2;
+                    if (Math.random() < 0.7) {
+                        const slot = (Math.PI * 2) / tier.branches;
+                        angle = tier.twist + Math.floor(Math.random() * tier.branches) * slot + (Math.random() - 0.5) * slot * 0.6;
+                    }
+                    const r = tier.radius * u * (1 - depth * 0.75);
+                    const y = tier.yTop - u * tier.height - droop(u) * (1 - depth) + (Math.random() - 0.5) * 0.35;
+                    p.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+                    col.copy(deep).lerp(needle, 1 - depth);
+                    if (depth < 0.15 && u > 0.5 && Math.random() < 0.35) col.lerp(tip, Math.random() * 0.8);
+                    if (depth < 0.1 && Math.random() < 0.035) col.copy(frost); // 枝梢上零星的雪
+                    col.multiplyScalar((0.75 + 0.25 * (y + h / 2) / h) * (0.85 + Math.random() * 0.3));
+                    size[i] = (0.32 + Math.random() * 0.3) * (1 - depth * 0.3);
+                } else {
+                    // 树干：从地面伸进最下层枝叶里
+                    const t = Math.random();
+                    const angle = Math.random() * Math.PI * 2;
+                    const r = (0.95 - t * 0.35) * Math.sqrt(Math.random());
+                    p.set(Math.cos(angle) * r, TREE.floorY + t * 5, Math.sin(angle) * r);
+                    col.copy(bark).multiplyScalar(0.6 + Math.random() * 0.6);
+                    size[i] = 0.4 + Math.random() * 0.2;
+                }
+                position.set([p.x, p.y, p.z], i * 3);
+                color.set([col.r, col.g, col.b], i * 3);
+                delay[i] = heightDelay(p.y);
+                randomScatterPoint(p, 9, 22);
+                scatter.set([p.x, p.y, p.z], i * 3);
+            }
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+            geometry.setAttribute('aScatter', new THREE.BufferAttribute(scatter, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(color, 3));
+            geometry.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+            geometry.setAttribute('aDelay', new THREE.BufferAttribute(delay, 1));
+            const material = new THREE.ShaderMaterial({
+                uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+                    uMorph: { value: morph.value }, uTime: { value: 0 }, uScale: { value: 1 }
+                }]),
+                vertexShader: FOLIAGE_VERTEX, fragmentShader: FOLIAGE_FRAGMENT,
+                vertexColors: true, fog: true
+            });
+            foliage = new THREE.Points(geometry, material);
+            foliage.frustumCulled = false;
+            updateFoliageScale();
+            mainGroup.add(foliage);
+        }
+
+        function updateFoliageScale() {
+            if (foliage) foliage.material.uniforms.uScale.value = window.innerHeight * renderer.getPixelRatio() / 2;
+        }
+
+        // --- 挂饰、糖果棍、礼物：InstancedMesh，每种一次绘制 ---
+        // 一组 items 可以被多个 mesh 共用（礼物盒和它的丝带）
+        const ornamentGroups = [];
+        const treeOnlyMaterials = []; // 只在树形态显示的东西，散开时渐隐
+        const _mat4 = new THREE.Matrix4(), _quat = new THREE.Quaternion(), _euler = new THREE.Euler();
+        const _pos = new THREE.Vector3(), _scale = new THREE.Vector3();
+
+        function makeItem(tree, scale, rotation, colorHex) {
+            return {
+                tree, scale, rotation, color: colorHex !== undefined ? new THREE.Color(colorHex) : null,
+                scatter: randomScatterPoint(new THREE.Vector3(), 8, 14),
+                delay: heightDelay(tree.y),
+                spin: new THREE.Vector3((Math.random()-0.5)*2, (Math.random()-0.5)*2, (Math.random()-0.5)*2),
+                spinAngle: new THREE.Vector3()
+            };
+        }
+
+        function addOrnamentGroup(items, parts) {
+            const meshes = parts.map(([geometry, material, tinted]) => {
+                const mesh = new THREE.InstancedMesh(geometry, material, items.length);
+                if (tinted) items.forEach((it, i) => mesh.setColorAt(i, it.color));
+                mesh.frustumCulled = false;
+                mainGroup.add(mesh);
+                return mesh;
+            });
+            ornamentGroups.push({ items, meshes });
+        }
+
+        // 枝梢上的一个挂点
+        function branchTipPoint() {
+            const tier = pickTier();
+            const u = 0.7 + Math.random() * 0.3;
+            const slot = (Math.PI * 2) / tier.branches;
+            const angle = tier.twist + Math.floor(Math.random() * tier.branches) * slot + (Math.random() - 0.5) * slot * 0.3;
+            const r = tier.radius * u + 0.1;
+            return { angle, point: new THREE.Vector3(Math.cos(angle) * r, tier.yTop - u * tier.height - droop(u) - 0.35, Math.sin(angle) * r) };
+        }
+
+        function createOrnaments() {
+            const pick = (list) => list[Math.floor(Math.random() * list.length)];
+            // 彩球：红、金为主，点缀香槟银
+            const baubleColors = [0xb3001b, 0xb3001b, 0x8a0f2e, 0xd4a537, 0xd4a537, 0xe6c779, 0xdfe3ea];
+            const baubles = [];
+            for (let i = 0; i < TREE.baubleCount; i++) {
+                const { point } = branchTipPoint();
+                baubles.push(makeItem(point, 0.3 + Math.random() * 0.22, new THREE.Euler(), pick(baubleColors)));
+            }
+            const baubleMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.6, roughness: 0.2, clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.3 });
+            addOrnamentGroup(baubles, [[new THREE.SphereGeometry(1, 24, 16), baubleMat, true]]);
+
+            const canes = [];
+            for (let i = 0; i < TREE.caneCount; i++) {
+                const { angle, point } = branchTipPoint();
+                canes.push(makeItem(point, 1.4, new THREE.Euler(0, -angle, (Math.random() - 0.5) * 0.4)));
+            }
+            const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(0, 0.3, 0), new THREE.Vector3(0.1, 0.5, 0), new THREE.Vector3(0.3, 0.4, 0)]);
+            const caneMat = new THREE.MeshStandardMaterial({ map: caneTexture, roughness: 0.35 });
+            addOrnamentGroup(canes, [[new THREE.TubeGeometry(curve, 16, 0.08, 8, false), caneMat, false]]);
+
+            // 树下的礼物盒，配金色十字丝带
+            const giftColors = [0x9e1b22, 0x1f5a36, 0xc9a043, 0xe9e4da, 0x274c7a, 0x6b1f3a];
+            const gifts = [];
+            for (let i = 0; i < TREE.giftCount; i++) {
+                const angle = (i / TREE.giftCount) * Math.PI * 2 + Math.random() * 0.4;
+                const r = 3.2 + Math.random() * 4.5;
+                const s = 1.1 + Math.random() * 1.3;
+                const tree = new THREE.Vector3(Math.cos(angle) * r, TREE.floorY + s / 2, Math.sin(angle) * r);
+                const item = makeItem(tree, s, new THREE.Euler(0, Math.random() * Math.PI, 0), giftColors[i % giftColors.length]);
+                item.stretch = new THREE.Vector3(1 + Math.random() * 0.4, 1, 1 + Math.random() * 0.3);
+                gifts.push(item);
+            }
+            const giftMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.05 });
+            const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xe8c26a, metalness: 0.8, roughness: 0.3 });
+            addOrnamentGroup(gifts, [
+                [new THREE.BoxGeometry(1, 1, 1), giftMat, true],
+                [new THREE.BoxGeometry(1.02, 1.02, 0.16), ribbonMat, false],
+                [new THREE.BoxGeometry(0.16, 1.02, 1.02), ribbonMat, false]
+            ]);
+        }
+
+        function updateOrnaments(dt) {
+            const time = clock.elapsedTime;
+            ornamentGroups.forEach(({ items, meshes }) => {
+                items.forEach((it, i) => {
+                    const m = morphAt(it.delay);
+                    // 散开时自转，回到树上时慢慢摆正
+                    it.spinAngle.addScaledVector(it.spin, dt * m).multiplyScalar(1 - (1 - m) * Math.min(1, 2 * dt));
+                    _pos.lerpVectors(it.tree, it.scatter, m);
+                    _pos.y += m * Math.sin(time * 0.6 + it.delay * 30) * 0.6;
+                    _euler.set(it.rotation.x + it.spinAngle.x, it.rotation.y + it.spinAngle.y, it.rotation.z + it.spinAngle.z);
+                    _quat.setFromEuler(_euler);
+                    _scale.setScalar(it.scale * (1 - m * 0.35));
+                    if (it.stretch) _scale.multiply(it.stretch);
+                    _mat4.compose(_pos, _quat, _scale);
+                    meshes.forEach(mesh => mesh.setMatrixAt(i, _mat4));
+                });
+                meshes.forEach(mesh => mesh.instanceMatrix.needsUpdate = true);
+            });
+        }
+
+        function createTree() {
+            buildTiers();
+            createFoliage();
+            createOrnaments();
+
+            // 树下一圈暖光，像灯光洒在地上
+            const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({
+                map: createGlowTexture(), color: 0xffb35c, transparent: true, opacity: 0,
+                blending: THREE.AdditiveBlending, depthWrite: false
+            }));
+            floorGlow.rotation.x = -Math.PI / 2;
+            floorGlow.position.y = TREE.floorY;
+            floorGlow.material.userData.maxOpacity = 0.35;
+            mainGroup.add(floorGlow);
+            treeOnlyMaterials.push(floorGlow.material);
+
+            const starShape = new THREE.Shape();
+            const points = 5;
+            for (let i = 0; i < points * 2; i++) {
+                const angle = (i * Math.PI) / points + Math.PI / 2;
+                const r = (i % 2 === 0) ? 1.5 : 0.7;
+                const x = Math.cos(angle) * r; const y = Math.sin(angle) * r;
+                if (i === 0) starShape.moveTo(x, y); else starShape.lineTo(x, y);
+            }
+            starShape.closePath();
+            const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.4, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1, bevelSegments: 2 });
+            starGeo.center();
+            const starMat = new THREE.MeshStandardMaterial({ color: 0xffdd88, emissive: 0xffaa00, emissiveIntensity: 1.0, metalness: 1.0, roughness: 0 });
+            const star = new THREE.Mesh(starGeo, starMat);
+            star.position.set(0, CONFIG.particles.treeHeight/2 + 1.2, 0);
+            star.scale.setScalar(0); // 开场动画中弹出
+            mainGroup.add(star);
+            starMesh = star;
+            starHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: createGlowTexture(), color: 0xffcc66, transparent: true, opacity: 0,
+                blending: THREE.AdditiveBlending, depthWrite: false
+            }));
+            starHalo.position.copy(star.position);
+            mainGroup.add(starHalo);
+            mainGroup.add(photoMeshGroup);
+        }
+
+        function updateTree(dt) {
+            // 聚合成树慢一点更有仪式感，散开快一点更干脆
+            const target = STATE.mode === 'TREE' ? 0 : 1;
+            const step = dt * (target ? 0.8 : 0.4);
+            morph.value += THREE.MathUtils.clamp(target - morph.value, -step, step);
+            foliage.material.uniforms.uMorph.value = morph.value;
+            foliage.material.uniforms.uTime.value = clock.elapsedTime;
+            updateOrnaments(dt);
+            treeOnlyMaterials.forEach(mat => fadeForTreeMode(mat, mat.userData.maxOpacity, dt));
+        }
+
+        function addPhotoToScene(texture, memory) {
+            const frameGeo = new THREE.BoxGeometry(1.4, 1.4, 0.05);
+            const frameMat = new THREE.MeshStandardMaterial({ color: CONFIG.colors.champagneGold, metalness: 0.9, roughness: 0.4, envMapIntensity: 0.25 });
+            const frame = new THREE.Mesh(frameGeo, frameMat);
+            let width = 1.2; let height = 1.2;
+            if (texture.image) {
+                const aspect = texture.image.width / texture.image.height;
+                if (aspect > 1) height = width / aspect; else width = height * aspect;
+            }
+            const photoGeo = new THREE.PlaneGeometry(width, height);
+            const photoMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+            const photo = new THREE.Mesh(photoGeo, photoMat);
+            photo.position.z = 0.04;
+            const group = new THREE.Group();
+            group.add(frame); group.add(photo);
+            frame.scale.set(width/1.2, height/1.2, 1);
+            // 挂饰：顶部金色挂扣和挂绳
+            const frameTop = 0.7 * height / 1.2;
+            const cap = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), frameMat);
+            cap.position.y = frameTop + 0.05;
+            const string = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.8, 6), new THREE.MeshBasicMaterial({ color: 0xd4af37 }));
+            string.position.y = frameTop + 0.45;
+            group.add(cap, string);
+            if (memory) group.userData.memory = memory;
+            const s = 1.5; group.scale.set(s,s,s);
+            photoMeshGroup.add(group);
+            particleSystem.push(new Particle(group, 'PHOTO'));
+            updatePhotoLayout();
+        }
+
+        // --- 照片持久化 (IndexedDB)，刷新后自动恢复 ---
+        const photoDB = {
+            open() {
+                return new Promise((resolve, reject) => {
+                    const req = indexedDB.open('tree-photos', 1);
+                    req.onupgradeneeded = () => req.result.createObjectStore('photos', { autoIncrement: true });
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            },
+            async run(mode, fn) {
+                const db = await this.open();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction('photos', mode);
+                    const req = fn(tx.objectStore('photos'));
+                    tx.oncomplete = () => resolve(req && req.result);
+                    tx.onerror = () => reject(tx.error);
+                });
+            },
+            add(blob) { return this.run('readwrite', s => s.add(blob)); },
+            getAll() { return this.run('readonly', s => s.getAll()); },
+            clear() { return this.run('readwrite', s => s.clear()); }
+        };
+
+        function addPhotoFromBlob(blob) {
+            const url = URL.createObjectURL(blob);
+            new THREE.TextureLoader().load(url, (t) => {
+                t.colorSpace = THREE.SRGBColorSpace;
+                addPhotoToScene(t);
+                URL.revokeObjectURL(url);
+            });
+        }
+
+        function handleImageUpload(e) {
+            const files = e.target.files;
+            if(!files.length) return;
+            Array.from(files).forEach(f => {
+                if (!f.type.startsWith('image/')) return;
+                addPhotoFromBlob(f);
+                photoDB.add(f).catch(err => console.warn("Save photo failed:", err));
+            });
+        }
+
+        async function restoreSavedPhotos() {
+            try {
+                const blobs = await photoDB.getAll();
+                blobs.forEach(addPhotoFromBlob);
+            } catch (err) {
+                console.warn("Restore photos failed:", err);
+            }
+        }
+
+        async function clearSavedPhotos() {
+            if (!confirm('Remove all uploaded photos?')) return;
+            await photoDB.clear().catch(err => console.warn("Clear photos failed:", err));
+            STATE.mode = 'TREE'; STATE.focusTarget = null;
+            particleSystem = particleSystem.filter(p => p.type !== 'PHOTO');
+            photoMeshGroup.clear();
+            // 重新加载 images/ 目录下的预置照片
+            loadPredefinedImages();
+        }
+//         <!--
+//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
+//   - @Author: wp/electronicminer
+//   - @Date: 2025-12-08
+//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
+//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+// --> 
+        function loadPredefinedImages() {
+            const loader = new THREE.TextureLoader();
+            MEMORIES.forEach(memory => {
+                loader.load(memory.src, (t) => { t.colorSpace = THREE.SRGBColorSpace; addPhotoToScene(t, memory); },
+                    undefined, () => console.warn('Photo not found:', memory.src));
+            });
+        }
+
+        // --- 专属贺卡：链接参数 ?to=&msg=&from= ---
+        const card = (() => {
+            const params = new URLSearchParams(location.search);
+            return { to: params.get('to') || '', msg: params.get('msg') || '', from: params.get('from') || '' };
+        })();
+
+        // 星星点亮时出现树顶的一句话；贺卡链接打开时换成链接里的祝福
+        function showGreeting() {
+            const isCard = Boolean(card.to || card.msg);
+            const message = card.msg || SITE.starMessage;
+            if (!isCard && !message) return;
+            const box = document.getElementById('greeting');
+            box.querySelector('.to').textContent = card.to ? `To ${card.to}` : '';
+            box.querySelector('.msg').textContent = message;
+            box.querySelector('.from').textContent = card.from ? `— ${card.from}` : '';
+            setTimeout(() => {
+                box.classList.add('show');
+                if (isCard) launchHeartFirework();
+            }, (INTRO.starAt + 0.4) * 1000);
+        }
+
+        let captionTarget = null;
+        function updateCaption() {
+            const target = STATE.mode === 'FOCUS' ? STATE.focusTarget : null;
+            if (target === captionTarget) return;
+            captionTarget = target;
+            const box = document.getElementById('memory-caption');
+            const memory = target && target.userData.memory;
+            document.body.classList.toggle('memory-open', Boolean(memory));
+            if (!memory) { box.classList.remove('show'); return; }
+            box.querySelector('.date').textContent = memory.date || '';
+            box.querySelector('.text').textContent = memory.text || '';
+            box.classList.add('show');
+        }
+
+        function setupCardPanel() {
+            const panel = document.getElementById('card-panel');
+            const fields = ['to', 'msg', 'from'].map(k => [k, document.getElementById(`card-${k}`)]);
+            document.getElementById('card-btn').addEventListener('click', () => {
+                fields.forEach(([k, el]) => el.value = card[k]);
+                panel.classList.add('open');
+            });
+            document.getElementById('card-cancel').addEventListener('click', () => panel.classList.remove('open'));
+            document.getElementById('card-copy').addEventListener('click', async () => {
+                const url = new URL(location.href);
+                url.search = ''; url.hash = '';
+                fields.forEach(([k, el]) => { const v = el.value.trim(); if (v) url.searchParams.set(k, v); });
+                panel.classList.remove('open');
+                try {
+                    await navigator.clipboard.writeText(url.toString());
+                    showMsg('Link copied! Send it to someone special 🎄');
+                } catch {
+                    prompt('Copy this link:', url.toString());
+                }
+            });
+        }
+
+        // 柔和的圆形光点贴图，烟花、光带、彩灯、星星光晕共用
+        let glowTexture;
+        function createGlowTexture() {
+            if (glowTexture) return glowTexture;
+            const canvas = document.createElement('canvas');
+            canvas.width = 64; canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grad.addColorStop(0, 'rgba(255,255,255,1)');
+            grad.addColorStop(0.3, 'rgba(255,255,255,0.8)');
+            grad.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, 64, 64);
+            glowTexture = new THREE.CanvasTexture(canvas);
+            return glowTexture;
+        }
+
+        // --- 开场动画：镜头从远处推近，粒子从星云聚合成树，最后星星点亮 ---
+        const INTRO = { duration: 4.5, starAt: 3.2, from: new THREE.Vector3(0, 28, 110) };
+        const introState = { start: 0, done: false };
+        const cameraHome = new THREE.Vector3();
+
+        function startIntro() {
+            cameraHome.copy(camera.position);
+            camera.position.copy(INTRO.from);
+            camera.lookAt(0, cameraHome.y, 0);
+            particleSystem.forEach(p => p.mesh.position.copy(p.posScatter));
+            introState.start = clock.elapsedTime;
+        }
+
+        function introProgress() {
+            return Math.min(1, (clock.elapsedTime - introState.start) / INTRO.duration);
+        }
+
+        function updateIntro() {
+            if (introState.done) return;
+            const t = introProgress();
+            const ease = 1 - Math.pow(1 - t, 3);
+            camera.position.lerpVectors(INTRO.from, cameraHome, ease);
+            camera.lookAt(0, cameraHome.y, 0);
+            if (t >= 1) introState.done = true;
+        }
+
+        function updateStar(dt) {
+            if (!starMesh) return;
+            const sinceLit = clock.elapsedTime - introState.start - INTRO.starAt;
+            if (sinceLit < 0) return;
+            // 弹出时略微过冲，再回到原尺寸
+            const pop = Math.min(1, sinceLit / 0.6);
+            const scale = pop < 1 ? Math.sin(pop * Math.PI * 0.75) / Math.sin(Math.PI * 0.75) : 1;
+            starMesh.scale.setScalar(scale);
+            starMesh.rotation.y += 0.8 * dt;
+            const breathe = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 2);
+            starMesh.material.emissiveIntensity = 1.0 + breathe * 0.8;
+            // 点亮瞬间的闪光，之后保持呼吸
+            const flash = Math.max(0, 1 - sinceLit / 1.2) * 3;
+            starHalo.scale.setScalar(3.5 + breathe * 1.0 + flash * 6);
+            starHalo.material.opacity = Math.min(1, pop) * (0.3 + breathe * 0.15) + flash * 0.3;
+        }
+
+        // 光带和彩灯只在树形态显示，散开时渐隐
+        function fadeForTreeMode(material, maxOpacity, dt) {
+            const target = (STATE.mode === 'TREE' && introProgress() > 0.5) ? maxOpacity : 0;
+            material.opacity += (target - material.opacity) * Math.min(1, 3 * dt);
+        }
+
+        // --- 螺旋光带：两条金色光带绕树螺旋上升 ---
+        const RIBBON = { count: 1600, turns: 4.5, speed: 0.04 };
+        const ribbonState = { u: null, jitter: null };
+
+        function createRibbon() {
+            const n = RIBBON.count;
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+            const colors = new Float32Array(n * 3);
+            const gold = new THREE.Color(0xffd27a), white = new THREE.Color(0xfff4dd);
+            ribbonState.u = new Float32Array(n);
+            ribbonState.jitter = new Float32Array(n * 3);
+            for (let i = 0; i < n; i++) {
+                ribbonState.u[i] = Math.random();
+                ribbonState.jitter.set([(Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.35], i * 3);
+                const c = Math.random() < 0.7 ? gold : white;
+                const b = 0.8 + Math.random() * 0.6;
+                colors.set([c.r * b, c.g * b, c.b * b], i * 3);
+            }
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            const material = new THREE.PointsMaterial({
+                size: 0.32, map: createGlowTexture(), vertexColors: true, opacity: 0,
+                transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+            });
+            ribbonSystem = new THREE.Points(geometry, material);
+            ribbonSystem.frustumCulled = false;
+            mainGroup.add(ribbonSystem);
+        }
+
+        function updateRibbon(dt) {
+            if (!ribbonSystem) return;
+            fadeForTreeMode(ribbonSystem.material, 0.55, dt);
+            if (ribbonSystem.material.opacity < 0.01) return;
+            const pos = ribbonSystem.geometry.attributes.position.array;
+            const { u, jitter } = ribbonState;
+            const h = CONFIG.particles.treeHeight;
+            for (let i = 0; i < RIBBON.count; i++) {
+                u[i] = (u[i] + RIBBON.speed * dt) % 1;
+                const strand = (i % 2) * Math.PI;
+                const angle = u[i] * RIBBON.turns * Math.PI * 2 + strand;
+                const r = CONFIG.particles.treeRadius * (1 - u[i]) * 1.05 + 1.2;
+                const k = i * 3;
+                pos[k] = Math.cos(angle) * r + jitter[k];
+                pos[k + 1] = u[i] * h - h / 2 + jitter[k + 1];
+                pos[k + 2] = Math.sin(angle) * r + jitter[k + 2];
+            }
+            ribbonSystem.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // --- 彩灯串：三串小灯沿枝梢螺旋缠绕，另有少量藏在枝叶深处透出暖光 ---
+        const TWINKLE = { count: 520, strands: 3, turns: 6 };
+        const twinkleState = { baseColors: null, phases: null, speeds: null };
+
+        function createTwinkleLights() {
+            const n = TWINKLE.count;
+            const positions = new Float32Array(n * 3);
+            twinkleState.baseColors = new Float32Array(n * 3);
+            twinkleState.phases = new Float32Array(n);
+            twinkleState.speeds = new Float32Array(n);
+            const palette = [new THREE.Color(0xffe2a8), new THREE.Color(0xffb347), new THREE.Color(0xff5a5a), new THREE.Color(0xbfe3ff)];
+            const h = CONFIG.particles.treeHeight;
+            const perStrand = Math.floor(n * 0.8 / TWINKLE.strands);
+            for (let i = 0; i < n; i++) {
+                let t, angle, inset;
+                if (i < perStrand * TWINKLE.strands) {
+                    const strand = i % TWINKLE.strands;
+                    t = 0.02 + (Math.floor(i / TWINKLE.strands) / perStrand) * 0.94;
+                    angle = t * TWINKLE.turns * Math.PI * 2 + strand * (Math.PI * 2 / TWINKLE.strands);
+                    inset = 0.97;
+                } else {
+                    t = Math.random() * 0.95;
+                    angle = Math.random() * Math.PI * 2;
+                    inset = 0.5 + Math.random() * 0.3;
+                }
+                const y = t * h - h / 2;
+                const r = treeSurfaceRadius(y) * inset + 0.1;
+                positions.set([Math.cos(angle) * r, y - 0.2, Math.sin(angle) * r], i * 3);
+                const roll = Math.random();
+                const c = palette[roll < 0.7 ? 0 : roll < 0.85 ? 1 : roll < 0.93 ? 2 : 3];
+                twinkleState.baseColors.set([c.r, c.g, c.b], i * 3);
+                twinkleState.phases[i] = Math.random() * Math.PI * 2;
+                twinkleState.speeds[i] = 0.8 + Math.random() * 1.6;
+            }
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+            const material = new THREE.PointsMaterial({
+                size: 1.0, map: createGlowTexture(), vertexColors: true, opacity: 0,
+                transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+            });
+            twinkleSystem = new THREE.Points(geometry, material);
+            mainGroup.add(twinkleSystem);
+        }
+
+        function updateTwinkleLights(dt) {
+            if (!twinkleSystem) return;
+            fadeForTreeMode(twinkleSystem.material, 1.0, dt);
+            if (twinkleSystem.material.opacity < 0.01) return;
+            const col = twinkleSystem.geometry.attributes.color.array;
+            const { baseColors, phases, speeds } = twinkleState;
+            const time = clock.elapsedTime;
+            for (let i = 0; i < TWINKLE.count; i++) {
+                const b = 0.9 + 1.2 * Math.pow(Math.max(0, Math.sin(time * speeds[i] + phases[i])), 4);
+                const k = i * 3;
+                col[k] = baseColors[k] * b;
+                col[k + 1] = baseColors[k + 1] * b;
+                col[k + 2] = baseColors[k + 2] * b;
+            }
+            twinkleSystem.geometry.attributes.color.needsUpdate = true;
+        }
+
+        // --- 爱心烟花 ---
+        const FIREWORK = { count: 1200, life: 2.6, drag: 2.2, gravity: 1.5, cooldownMs: 1500 };
+        const fireworkState = { velocities: null, ages: null, baseColors: null, lastLaunch: 0 };
+        let fireworkSystem;
+
+        function createFireworks() {
+            const n = FIREWORK.count;
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+            const material = new THREE.PointsMaterial({
+                size: 0.7, map: createGlowTexture(), vertexColors: true,
+                transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+            });
+            fireworkSystem = new THREE.Points(geometry, material);
+            fireworkSystem.visible = false;
+            fireworkSystem.frustumCulled = false;
+            fireworkState.velocities = new Float32Array(n * 3);
+            fireworkState.ages = new Float32Array(n).fill(FIREWORK.life);
+            fireworkState.baseColors = new Float32Array(n * 3);
+            scene.add(fireworkSystem);
+        }
+
+        function launchHeartFirework() {
+            const now = performance.now();
+            if (!fireworkSystem || now - fireworkState.lastLaunch < FIREWORK.cooldownMs) return;
+            fireworkState.lastLaunch = now;
+            const pos = fireworkSystem.geometry.attributes.position.array;
+            const { velocities, ages, baseColors } = fireworkState;
+            const palette = [new THREE.Color(0xff4d6d), new THREE.Color(0xff8fa3), new THREE.Color(0xffd966)];
+            const center = [0, 5, 14]; // 树的上半部前方，靠近镜头
+            for (let i = 0; i < FIREWORK.count; i++) {
+                const t = Math.random() * Math.PI * 2;
+                // 心形参数方程；大部分粒子在轮廓上，少量填充内部
+                const hx = 16 * Math.pow(Math.sin(t), 3);
+                const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+                const fill = Math.random() < 0.8 ? 1 : Math.sqrt(Math.random());
+                const speed = 0.85 * fill * (0.95 + Math.random() * 0.1);
+                velocities.set([hx * speed, hy * speed, (Math.random() - 0.5) * 2], i * 3);
+                pos.set(center, i * 3);
+                const c = palette[i % palette.length];
+                baseColors.set([c.r, c.g, c.b], i * 3);
+                ages[i] = 0;
+            }
+            fireworkSystem.visible = true;
+        }
+
+        function updateFireworks(dt) {
+            if (!fireworkSystem || !fireworkSystem.visible) return;
+            const pos = fireworkSystem.geometry.attributes.position.array;
+            const col = fireworkSystem.geometry.attributes.color.array;
+            const { velocities, ages, baseColors } = fireworkState;
+            const drag = Math.exp(-FIREWORK.drag * dt);
+            let alive = 0;
+            for (let i = 0; i < FIREWORK.count; i++) {
+                const k = i * 3;
+                if (ages[i] >= FIREWORK.life) { col[k] = col[k + 1] = col[k + 2] = 0; continue; }
+                alive++;
+                ages[i] += dt;
+                velocities[k] *= drag;
+                velocities[k + 1] = velocities[k + 1] * drag - FIREWORK.gravity * dt;
+                velocities[k + 2] *= drag;
+                pos[k] += velocities[k] * dt;
+                pos[k + 1] += velocities[k + 1] * dt;
+                pos[k + 2] += velocities[k + 2] * dt;
+                // 先保持亮度再渐隐，带一点闪烁
+                const fade = Math.max(0, 1 - Math.pow(ages[i] / FIREWORK.life, 2));
+                const flicker = 0.75 + 0.25 * Math.sin(ages[i] * 30 + i);
+                col[k] = baseColors[k] * fade * flicker;
+                col[k + 1] = baseColors[k + 1] * fade * flicker;
+                col[k + 2] = baseColors[k + 2] * fade * flicker;
+            }
+            fireworkSystem.geometry.attributes.position.needsUpdate = true;
+            fireworkSystem.geometry.attributes.color.needsUpdate = true;
+            if (!alive) fireworkSystem.visible = false;
+        }
+
+        function showMsg(txt, duration = 3000) {
+            const box = document.getElementById('msg-box');
+            box.innerText = txt; box.style.display = 'block';
+            clearTimeout(showMsg.timer);
+            showMsg.timer = setTimeout(() => { box.style.display = 'none'; }, duration);
+        }
+
+        async function initMediaPipe() {
+            if (isCameraRunning) return;
+            camBtn.innerText = "Initializing...";
+            debugInfo.innerText = "Loading AI models...";
+            video = document.getElementById('webcam');
+            try {
+                const vision = await FilesetResolver.forVisionTasks("./vendor/mediapipe/wasm");
+                handLandmarker = await HandLandmarker.createFromOptions(vision, {
+                    baseOptions: { modelAssetPath: `./vendor/models/hand_landmarker.task`, delegate: "GPU" },
+                    runningMode: "VIDEO", numHands: 2
+                });
+                const constraints = { video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } } };
+                const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = stream;
+                video.addEventListener("loadeddata", predictWebcam);
+                document.getElementById('webcam-wrapper').style.opacity = 1;
+                debugInfo.innerText = "Gesture Active: Show Hand";
+                camBtn.innerText = "Magic On";
+                camBtn.classList.add('active');
+                showMsg('🖐 张开手掌：散成星光\n✊ 握拳：聚回成树\n🤏 捏一下：翻开一段回忆\n🫶 双手比心：放烟花', 6000);
+                isCameraRunning = true;
+            } catch(e) {
+                console.warn("Camera error:", e);
+                let msg = "Camera Error: " + e.name;
+                if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') msg = "Please allow camera access!";
+                else if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') msg = "HTTPS required for camera!";
+                debugInfo.innerText = msg; showMsg(msg);
+                camBtn.innerText = "Retry Camera";
+            }
+        }
+// <!--
+//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
+//   - @Author: wp/electronicminer
+//   - @Date: 2025-12-08
+//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
+//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+// --> 
+        let lastVideoTime = -1;
+        async function predictWebcam() {
+            if (video.currentTime !== lastVideoTime) {
+                lastVideoTime = video.currentTime;
+                if (handLandmarker) {
+                    const result = handLandmarker.detectForVideo(video, performance.now());
+                    processGestures(result);
+                }
+            }
+            requestAnimationFrame(predictWebcam);
+        }
+
+        function processGestures(result) {
+            if (result.landmarks && result.landmarks.length === 2 && isHeartGesture(result.landmarks)) {
+                STATE.hand.detected = true;
+                debugInfo.innerText = 'Gesture Detected: HEART';
+                // 保持比心只放一次，松开再比可以再放
+                if (++heartState.frames === GESTURE_STABLE_FRAMES) launchHeartFirework();
+                return;
+            }
+            heartState.frames = 0;
+            if (result.landmarks && result.landmarks.length > 0) {
+                STATE.hand.detected = true;
+                const lm = result.landmarks[0];
+                STATE.hand.x = (lm[9].x - 0.5) * 2; 
+                STATE.hand.y = (lm[9].y - 0.5) * 2;
+                const wrist = lm[0]; const middleMCP = lm[9]; 
+                const handSize = Math.hypot(middleMCP.x - wrist.x, middleMCP.y - wrist.y);
+                if (handSize < 0.02) return;
+                const tips = [lm[8], lm[12], lm[16], lm[20]];
+                let avgTipDist = 0; tips.forEach(t => avgTipDist += Math.hypot(t.x - wrist.x, t.y - wrist.y)); avgTipDist /= 4;
+                const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
+                const extensionRatio = avgTipDist / handSize; const pinchRatio = pinchDist / handSize;
+                debugInfo.innerText = `Gesture Detected: ${STATE.mode}`;
+                let gesture = null;
+                if (extensionRatio < 1.5) gesture = 'TREE';
+                else if (pinchRatio < 0.35) gesture = 'FOCUS';
+                else if (extensionRatio > 1.7) gesture = 'SCATTER';
+                applyGesture(gesture);
+            } else {
+                STATE.hand.detected = false;
+                applyGesture(null);
+            }
+        }
+
+        // --- 手势防抖：同一手势需连续保持若干帧才生效，切换后有冷却时间 ---
+        const GESTURE_STABLE_FRAMES = 6;
+        const GESTURE_COOLDOWN_MS = 600;
+        const gestureState = { candidate: null, frames: 0, lastSwitch: 0 };
+        const heartState = { frames: 0 };
+
+        // 双手比心：两个拇指尖在下方相碰，两个食指尖在上方相碰
+        function isHeartGesture([a, b]) {
+            const handSize = (lm) => Math.hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y);
+            const unit = (handSize(a) + handSize(b)) / 2;
+            if (unit < 0.02) return false;
+            const d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y) / unit;
+            return d(a[4], b[4]) < 0.6 && d(a[8], b[8]) < 0.6
+                && a[8].y < a[4].y && b[8].y < b[4].y
+                && d(a[4], a[8]) > 0.8;
+        }
+
+        function applyGesture(gesture) {
+            if (gesture !== gestureState.candidate) {
+                gestureState.candidate = gesture;
+                gestureState.frames = 0;
+            }
+            if (!gesture || gesture === STATE.mode) return;
+            if (++gestureState.frames < GESTURE_STABLE_FRAMES) return;
+            const now = performance.now();
+            if (now - gestureState.lastSwitch < GESTURE_COOLDOWN_MS) return;
+            gestureState.lastSwitch = now;
+
+            STATE.mode = gesture;
+            if (gesture === 'FOCUS') {
+                const photos = particleSystem.filter(p => p.type === 'PHOTO');
+                if (photos.length) STATE.focusTarget = photos[Math.floor(Math.random()*photos.length)].mesh;
+            } else {
+                STATE.focusTarget = null;
+            }
+        }
+
+        function setupEvents() {
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                composer.setSize(window.innerWidth, window.innerHeight);
+                updateFoliageScale();
+            });
+            document.getElementById('file-input').addEventListener('change', handleImageUpload);
+            document.getElementById('folder-input').addEventListener('change', handleImageUpload);
+            document.getElementById('clear-btn').addEventListener('click', clearSavedPhotos);
+            camBtn.addEventListener('click', () => { initMediaPipe(); });
+            window.addEventListener('keydown', (e) => {
+                if (e.target.matches('input, textarea')) return;
+                const key = e.key.toLowerCase();
+                if (key === 'h') {
+                    const controls = document.querySelector('.controls-wrapper');
+                    if (controls) controls.classList.toggle('ui-hidden');
+                    const webcam = document.getElementById('webcam-wrapper');
+                    if(webcam) webcam.classList.toggle('ui-hidden');
+                } else if (key === 's') {
+                    // 【新增】Toggle stats visibility
+                    const stats = document.getElementById('footer-stats');
+                    if (stats) stats.classList.toggle('ui-hidden');
+                }
+            });
+        }
+// <!--
+//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
+//   - @Author: wp/electronicminer
+//   - @Date: 2025-12-08
+//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
+//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+// --> 
+        function animate() {
+            requestAnimationFrame(animate);
+            // 限制帧间隔，避免卡顿或切回标签页时粒子插值冲过头
+            const dt = Math.min(clock.getDelta(), 0.05);
+            if (STATE.hand.detected) {
+                if (STATE.mode === 'SCATTER') {
+                    const targetRotY = STATE.hand.x * Math.PI * 0.9; 
+                    const targetRotX = STATE.hand.y * Math.PI * 0.25;
+                    STATE.rotation.y += (targetRotY - STATE.rotation.y) * 3.0 * dt;
+                    STATE.rotation.x += (targetRotX - STATE.rotation.x) * 3.0 * dt;
+                } else {
+                    STATE.rotation.y += 0.3 * dt;
+                }
+            } else if (STATE.touch.active) {
+            } else {
+                if(STATE.mode === 'TREE') {
+                    STATE.rotation.y += 0.3 * dt;
+                    STATE.rotation.x += (0 - STATE.rotation.x) * 2.0 * dt;
+                } else {
+                    STATE.rotation.y += 0.1 * dt; 
+                }
+            }
+            mainGroup.rotation.y = STATE.rotation.y;
+            mainGroup.rotation.x = STATE.rotation.x;
+            particleSystem.forEach(p => p.update(dt, STATE.mode, STATE.focusTarget));
+            updateTree(dt);
+            updateSnow();
+            updateFireworks(dt);
+            updateIntro();
+            updateStar(dt);
+            updateRibbon(dt);
+            updateTwinkleLights(dt);
+            updateCaption();
+            composer.render();
+        }
+// <!--
+//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
+//   - @Author: wp/electronicminer
+//   - @Date: 2025-12-08
+//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
+//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
+// --> 
+        init();
+    </script>
+</body>
+</html>
