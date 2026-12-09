@@ -63,15 +63,15 @@
 
         /* Typography */
         h1 {
-            color: rgba(252, 238, 200, 0.8); font-size: 5.5vw;
-            margin: 0; font-weight: 300;
-            letter-spacing: 0.4em;
+            color: rgba(255, 236, 200, 0.85); font-size: 7vw;
+            margin: 0; font-weight: 400;
+            letter-spacing: 0.2em;
             text-shadow: 0 0 18px rgba(10, 20, 40, 0.6);
-            font-family: 'Cinzel', 'Times New Roman', 'Songti SC', 'Noto Serif SC', serif;
+            font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif;
             transition: opacity 3s ease;
             text-align: center; pointer-events: none;
         }
-        @media (min-width: 768px) { h1 { font-size: 26px; } }
+        @media (min-width: 768px) { h1 { font-size: 32px; } }
         /* 开场过后文字慢慢隐去，把画面留给夜景；贺卡链接的祝福保留 */
         body.quiet h1, body.quiet #greeting:not(.card) { opacity: 0; }
 
@@ -132,7 +132,7 @@
             background: rgba(5, 13, 26, 0.7);
             border: 1px solid rgba(212, 175, 55, 0.3);
             backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-            font-family: 'Songti SC', 'Noto Serif SC', serif;
+            font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif;
             opacity: 0; transition: opacity 0.8s ease, transform 0.8s ease;
         }
         #memory-caption.show { opacity: 1; transform: translate(-50%, 0); }
@@ -146,6 +146,7 @@
         #greeting {
             margin-top: 18px; max-width: 80vw;
             text-align: center; color: #fceea7; pointer-events: none;
+            font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif;
             opacity: 0; transform: translateY(10px);
             transition: opacity 2s ease, transform 2s ease;
         }
@@ -153,7 +154,7 @@
         body.memory-open #greeting { opacity: 0; }
         #greeting .to { font-size: 22px; letter-spacing: 3px; }
         #greeting .msg {
-            font-size: 15px; font-family: 'Songti SC', 'Noto Serif SC', serif; letter-spacing: 2px; margin-top: 8px; color: rgba(255, 255, 255, 0.75); white-space: pre-wrap;
+            font-size: 17px; font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif; letter-spacing: 2px; margin-top: 8px; color: rgba(255, 255, 255, 0.75); white-space: pre-wrap;
             text-shadow: 0 0 12px rgba(10, 20, 40, 0.6);
         }
         #greeting .from { font-size: 13px; margin-top: 8px; color: rgba(212, 175, 55, 0.8); }
@@ -223,6 +224,7 @@
             border: 1px solid #d4af37;
             padding: 20px; color: #d4af37;
             z-index: 200; text-align: center;
+            font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif;
             display: none; border-radius: 8px; min-width: 200px;
         }
 /* <!--
@@ -323,6 +325,12 @@
             font-weight: 400 900;
             font-display: swap;
             src: url('./vendor/fonts/cinzel-latin.woff2') format('woff2');
+        }
+        /* 站酷快乐体，已裁剪为常用 3800 字；生僻字会回退到系统字体 */
+        @font-face {
+            font-family: 'ZCOOL KuaiLe';
+            font-display: swap;
+            src: url('./vendor/fonts/zcool-kuaile.woff2') format('woff2');
         }
     </style>
 
