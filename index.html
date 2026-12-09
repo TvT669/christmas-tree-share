@@ -10,7 +10,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Grand Luxury Tree - Christmas Edition</title>
+    <title>圣诞树</title>
     
     <!-- 引入不蒜子脚本 -->
     <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
@@ -21,8 +21,8 @@
             margin: 0; 
             overflow: hidden; 
             background: radial-gradient(circle at center, #0f2027 0%, #203a43 50%, #2c5364 100%); 
-            background-color: #050d1a; 
-            font-family: 'Times New Roman', serif; 
+            background-color: #050d1a;
+            font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif;
             touch-action: none; 
             user-select: none;
             -webkit-user-select: none;
@@ -46,13 +46,12 @@
         /* Loading */
         #loader {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: #050d1a; z-index: 100;
+            background: radial-gradient(circle at 50% 40%, #12264a 0%, #050d1a 70%); z-index: 100;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             transition: opacity 0.8s ease-out;
         }
         .loader-text {
-            color: #d4af37; font-size: 14px; letter-spacing: 4px; margin-top: 20px;
-            text-transform: uppercase; font-weight: 100;
+            color: #f3d98b; font-size: 15px; letter-spacing: 4px; margin-top: 20px;
         }
         .spinner {
             width: 40px; height: 40px; border: 1px solid rgba(212, 175, 55, 0.2); 
@@ -95,29 +94,46 @@
         }
 
         .control-btn {
-            background: rgba(20, 20, 20, 0.6); 
-            border: 1px solid rgba(212, 175, 55, 0.4); 
-            color: #d4af37; padding: 10px 20px; 
-            cursor: pointer; text-transform: uppercase; 
-            letter-spacing: 2px; font-size: 10px;
-            transition: all 0.4s;
-            display: flex; align-items: center; justify-content: center;
-            backdrop-filter: blur(5px); min-width: 120px;
+            background: rgba(12, 24, 48, 0.45);
+            border: 1px solid rgba(243, 217, 139, 0.35); border-radius: 999px;
+            color: #f3d98b; padding: 8px 18px;
+            cursor: pointer; letter-spacing: 2px; font-size: 13px;
+            transition: all 0.3s;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            min-width: 108px; box-sizing: border-box;
         }
-        
+        .btn-group .control-btn { width: 128px; }
         .control-btn.active {
-            background: rgba(212, 175, 55, 0.8); color: #000;
-            box-shadow: 0 0 15px rgba(212, 175, 55, 0.6);
+            background: rgba(243, 217, 139, 0.85); color: #1a2440;
+            box-shadow: 0 0 15px rgba(243, 217, 139, 0.5);
         }
-        .control-btn:hover { 
-            background: #d4af37; color: #000; 
-            box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+        .control-btn:hover {
+            background: rgba(243, 217, 139, 0.9); color: #1a2440;
+            box-shadow: 0 0 18px rgba(243, 217, 139, 0.4);
         }
-        
+
         .hint-text {
-            color: rgba(212, 175, 55, 0.5); font-size: 9px;
-            letter-spacing: 1px; text-transform: uppercase;
-            text-align: right; margin-top: 5px; max-width: 200px;
+            color: rgba(243, 217, 139, 0.55); font-size: 11px;
+            letter-spacing: 1px; text-align: right; margin-top: 5px; white-space: nowrap;
+        }
+
+        /* 手机上按钮收进一个菜单，不挡住树 */
+        #menu-btn { display: none; }
+        @media (max-width: 640px) {
+            .controls-wrapper { top: 14px; right: 12px; }
+            #menu-btn {
+                display: flex; width: 40px; height: 40px; min-width: 0; padding: 0;
+                font-size: 18px; letter-spacing: 0;
+            }
+            .btn-group, .hint-text {
+                opacity: 0; transform: translateY(-6px); pointer-events: none;
+                transition: opacity 0.3s, transform 0.3s;
+            }
+            .controls-wrapper.open .btn-group, .controls-wrapper.open .hint-text {
+                opacity: 1; transform: none; pointer-events: auto;
+            }
+            #ui-layer { padding-top: 64px; }
         }
 
         input[type="file"] { display: none; }
@@ -126,7 +142,7 @@
         #memory-caption {
             position: absolute; bottom: 110px; left: 50%;
             transform: translate(-50%, 10px);
-            max-width: 80vw; text-align: center;
+            width: max-content; max-width: 84vw; box-sizing: border-box; text-align: center;
             pointer-events: none; z-index: 30;
             padding: 14px 28px; border-radius: 12px;
             background: rgba(5, 13, 26, 0.7);
@@ -163,15 +179,16 @@
             position: absolute; top: 50%; left: 50%;
             transform: translate(-50%, -50%);
             width: min(320px, 85vw); padding: 20px;
-            background: rgba(0, 0, 0, 0.9);
-            border: 1px solid #d4af37; border-radius: 8px;
-            color: #d4af37; z-index: 200;
+            background: rgba(12, 24, 48, 0.85);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(243, 217, 139, 0.4); border-radius: 18px;
+            color: #f3d98b; z-index: 200; letter-spacing: 1px;
             display: none; flex-direction: column; gap: 10px;
         }
         #card-panel.open { display: flex; }
         #card-panel input, #card-panel textarea {
             background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 4px;
+            border: 1px solid rgba(243, 217, 139, 0.35); border-radius: 10px;
             color: #fff; padding: 8px; font-family: inherit; font-size: 14px; resize: none;
             user-select: text; -webkit-user-select: text;
         }
@@ -187,15 +204,18 @@
             z-index: 20; pointer-events: auto;
         }
         .mode-btn {
-            width: 50px; height: 50px; border-radius: 50%;
-            background: rgba(0,0,0,0.6);
-            border: 1px solid #d4af37;
-            color: #d4af37; font-size: 20px;
+            width: 48px; height: 48px; border-radius: 50%;
+            background: rgba(12, 24, 48, 0.45);
+            border: 1px solid rgba(243, 217, 139, 0.45);
+            color: #f3d98b; font-size: 20px;
+            -webkit-backdrop-filter: blur(4px);
             display: flex; align-items: center; justify-content: center;
             cursor: pointer; transition: all 0.3s;
             backdrop-filter: blur(4px);
         }
-        .mode-btn:active { transform: scale(0.9); background: #d4af37; color: #000; }
+        .mode-btn:active { transform: scale(0.9); background: rgba(243, 217, 139, 0.85); }
+        .mode-btn.active { box-shadow: 0 0 14px rgba(243, 217, 139, 0.6); border-color: #f3d98b; }
+        @media (max-width: 640px) { #mode-bar { gap: 10px; bottom: 22px; } .mode-btn { width: 44px; height: 44px; font-size: 18px; } }
         
         /* Webcam feedback */
         #webcam-wrapper {
@@ -212,20 +232,22 @@
 
         #debug-info {
             position: absolute; bottom: 5px; left: 5px;
-            color: rgba(212, 175, 55, 0.6); font-size: 10px;
-            font-family: monospace; pointer-events: none; z-index: 51;
-            width: 100%; text-align: center;
+            color: rgba(243, 217, 139, 0.6); font-size: 11px;
+            pointer-events: none; z-index: 51;
+            width: 100%; text-align: center; display: none;
         }
+        body.cam-on #debug-info { display: block; }
         
         #msg-box {
             position: absolute; top: 50%; left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(0, 0, 0, 0.9);
-            border: 1px solid #d4af37;
-            padding: 20px; color: #d4af37;
+            background: rgba(12, 24, 48, 0.85);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(243, 217, 139, 0.4);
+            padding: 20px; color: #f3d98b; line-height: 1.9; white-space: pre-line;
             z-index: 200; text-align: center;
             font-family: 'ZCOOL KuaiLe', 'Hiragino Maru Gothic ProN', 'PingFang SC', sans-serif;
-            display: none; border-radius: 8px; min-width: 200px;
+            display: none; border-radius: 18px; min-width: 200px;
         }
 /* <!--
   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
@@ -348,7 +370,7 @@
 
     <div id="loader">
         <div class="spinner"></div>
-        <div class="loader-text">Loading Memories</div>
+        <div class="loader-text">正在装点圣诞树…</div>
     </div>
     
     <div id="msg-box"></div>
@@ -359,21 +381,21 @@
     </div>
 
     <div id="card-panel">
-        <div>💌 Make a Card</div>
-        <input id="card-to" maxlength="20" placeholder="To: 小明">
+        <div>💌 写一张贺卡</div>
+        <input id="card-to" maxlength="20" placeholder="送给：小明">
         <textarea id="card-msg" rows="3" maxlength="100" placeholder="圣诞快乐，愿你被温柔以待"></textarea>
-        <input id="card-from" maxlength="20" placeholder="From: 你的名字">
-        <div class="tip">Photos stay on this device and are not included in the link.</div>
+        <input id="card-from" maxlength="20" placeholder="来自：你的名字">
+        <div class="tip">照片只保存在这台设备上，不会放进链接里。</div>
         <div class="row">
-            <div class="control-btn" id="card-cancel">Cancel</div>
-            <div class="control-btn" id="card-copy">Copy Link</div>
+            <div class="control-btn" id="card-cancel">取消</div>
+            <div class="control-btn" id="card-copy">复制链接</div>
         </div>
     </div>
 
     <div id="canvas-container"></div>
 
     <div id="ui-layer">
-        <h1>Merry Christmas</h1>
+        <h1>圣诞快乐</h1>
         <div id="greeting">
             <div class="to"></div>
             <div class="msg"></div>
@@ -381,18 +403,19 @@
         </div>
         
         <div class="controls-wrapper">
+            <div class="control-btn" id="menu-btn">☰</div>
             <div class="btn-group">
-                <div class="control-btn" id="cam-btn">✋ Magic Hands</div>
-                <div class="control-btn" id="card-btn">💌 Make Card</div>
+                <div class="control-btn" id="cam-btn">✋ 魔法手势</div>
+                <div class="control-btn" id="card-btn">💌 写贺卡</div>
                 <label class="control-btn">
-                    Select Folder
-                    <input type="file" id="folder-input" webkitdirectory directory multiple>
-                </label>
-                <label class="control-btn">
-                    Select Files
+                    🖼 添加照片
                     <input type="file" id="file-input" multiple accept="image/*">
                 </label>
-                <div class="control-btn" id="clear-btn">Clear Photos</div>
+                <label class="control-btn">
+                    📁 选文件夹
+                    <input type="file" id="folder-input" webkitdirectory directory multiple>
+                </label>
+                <div class="control-btn" id="clear-btn">🧹 清空照片</div>
             </div>
             <!-- 【修改】添加了 Press 'S' for Stats 的提示 -->
             <div class="hint-text">拖动旋转 · 点照片翻开回忆 · 双击散开</div>
@@ -400,10 +423,11 @@
 
         <!-- 触屏模式切换按钮 -->
         <div id="mode-bar">
-            <div class="mode-btn" onclick="setMode('TREE')" title="Tree Mode">🎄</div>
-            <div class="mode-btn" onclick="setMode('SCATTER')" title="Scatter Mode">✨</div>
-            <div class="mode-btn" onclick="setMode('FOCUS_RANDOM')" title="Focus Mode">🔍</div>
-            <div class="mode-btn" onclick="fireHeart()" title="Heart Firework">❤️</div>
+            <div class="mode-btn" onclick="setMode('TREE')" title="聚成树">🎄</div>
+            <div class="mode-btn" onclick="setMode('SCATTER')" title="散成星光">✨</div>
+            <div class="mode-btn" onclick="setMode('FOCUS_RANDOM')" title="翻开回忆">🔍</div>
+            <div class="mode-btn" onclick="fireHeart()" title="爱心烟花">❤️</div>
+            <div class="mode-btn" id="music-btn" title="音乐">🎵</div>
         </div>
 
         <!-- 【美化版统计仪表盘】 -->
@@ -442,13 +466,14 @@
     <div id="webcam-wrapper">
         <video id="webcam" autoplay playsinline webkit-playsinline></video>
     </div>
-    <div id="debug-info">Show your hand</div>
+    <div id="debug-info">举起手试试</div>
 
     <script type="module">
         import * as THREE from 'three';
         import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
         import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
         import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
         import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; 
         import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
         import { SITE, MEMORIES } from './memories.js';
@@ -470,8 +495,12 @@
                 treeHeight: 24,  
                 treeRadius: 8    
             },
-            camera: { y: 3, z: 60 }
+            camera: { y: 3, z: 60, focusDist: 22 }
         };
+
+        // 手机上降低分辨率、抗锯齿和粒子数，保证流畅
+        const IS_MOBILE = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600;
+        const QUALITY = IS_MOBILE ? { pixelRatio: 1.5, msaa: 2, foliage: 22000 } : { pixelRatio: 2, msaa: 4, foliage: 26000 };
 
         const STATE = {
             mode: 'TREE', 
@@ -489,7 +518,7 @@
         let photoMeshGroup = new THREE.Group();
         let handLandmarker, video;
         let caneTexture; 
-        let starMesh, starHalo;
+        let starMesh, starHalo, starFlare;
         let ribbonSystem, twinkleSystem;
         let raycaster = new THREE.Raycaster();
         let mouse = new THREE.Vector2();
@@ -550,6 +579,7 @@
         function setupTouchAndClick() {
             const container = document.getElementById('canvas-container');
             container.addEventListener('pointerdown', (e) => {
+                document.querySelector('.controls-wrapper').classList.remove('open');
                 STATE.touch.active = true;
                 STATE.touch.startX = e.clientX;
                 STATE.touch.startY = e.clientY;
@@ -619,10 +649,11 @@
             scene.background = new THREE.Color(CONFIG.colors.bg);
             scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.007);
             camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.set(0, CONFIG.camera.y, CONFIG.camera.z); 
+            fitCamera();
+            camera.position.copy(cameraHome);
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY.pixelRatio));
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.15;
             container.appendChild(renderer.domElement);
@@ -658,9 +689,46 @@
             const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
             // 阈值设在 1.0：只有彩灯、星星这类超过白色的亮度才泛光，照片和枝叶保持清晰
             bloomPass.threshold = 1.0; bloomPass.strength = 0.7; bloomPass.radius = 0.35;
-            composer = new EffectComposer(renderer);
+            // 后期链路自带多重采样，否则远山和松林边缘会有锯齿
+            const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: QUALITY.msaa });
+            composer = new EffectComposer(renderer, target);
             composer.addPass(renderScene);
             composer.addPass(bloomPass);
+            composer.addPass(new ShaderPass(VIGNETTE_SHADER));
+            composer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // 四角轻微压暗，视线自然落在树上；作为最后一步顺带做色调映射
+        const VIGNETTE_SHADER = {
+            uniforms: { tDiffuse: { value: null }, uStrength: { value: 0.9 } },
+            vertexShader: `
+                varying vec2 vUv;
+                void main() {
+                    vUv = uv;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }`,
+            fragmentShader: `
+                uniform sampler2D tDiffuse;
+                uniform float uStrength;
+                varying vec2 vUv;
+                void main() {
+                    vec4 color = texture2D(tDiffuse, vUv);
+                    vec2 d = vUv - 0.5;
+                    color.rgb *= clamp(1.0 - dot(d, d) * uStrength, 0.0, 1.0);
+                    gl_FragColor = color;
+                    #include <tonemapping_fragment>
+                    #include <colorspace_fragment>
+                }`
+        };
+
+        // 竖屏时镜头拉远，保证整棵树和树下礼物都在画面里；聚焦照片时也离得远一点，不至于撑满屏幕
+        function fitCamera() {
+            const aspect = window.innerWidth / window.innerHeight;
+            const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+            CONFIG.camera.z = Math.max(60, 12.5 / (halfTan * aspect));
+            CONFIG.camera.focusDist = Math.max(22, 6 / (halfTan * aspect));
+            cameraHome.set(0, CONFIG.camera.y, CONFIG.camera.z);
+            if (introState.done) camera.position.copy(cameraHome);
         }
 
         function createTextures() {
@@ -1093,7 +1161,7 @@
                 let target = (mode === 'SCATTER') ? this.posScatter : this.posTree;
                 if (mode === 'FOCUS') {
                     if (this.mesh === focusTargetMesh) {
-                        const desiredWorldPos = new THREE.Vector3(0, CONFIG.camera.y + 1.5, CONFIG.camera.z - 22);
+                        const desiredWorldPos = new THREE.Vector3(0, CONFIG.camera.y + 1.5, CONFIG.camera.z - CONFIG.camera.focusDist);
                         const invMatrix = new THREE.Matrix4().copy(mainGroup.matrixWorld).invert();
                         target = desiredWorldPos.applyMatrix4(invMatrix);
                     } else target = this.posScatter;
@@ -1142,7 +1210,7 @@
 //   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
 // -->
         // --- 树形：若干层下垂的枝叶裙摆，自下而上逐层收窄 ---
-        const TREE = { tiers: 9, foliageCount: 26000, trunkCount: 900, baubleCount: 120, caneCount: 24, giftCount: 11, floorY: -14.2 };
+        const TREE = { tiers: 9, foliageCount: QUALITY.foliage, trunkCount: 900, baubleCount: 120, caneCount: 24, giftCount: 11, floorY: -14.2 };
         const tiers = [];
 
         function buildTiers() {
@@ -1350,7 +1418,7 @@
         function createOrnaments() {
             const pick = (list) => list[Math.floor(Math.random() * list.length)];
             // 彩球：红、金为主，点缀香槟银
-            const baubleColors = [0xb3001b, 0xb3001b, 0x8a0f2e, 0xd4a537, 0xd4a537, 0xe6c779, 0xdfe3ea];
+            const baubleColors = [0xb3001b, 0xb3001b, 0x8a0f2e, 0xd4a537, 0xd4a537, 0xe6c779, 0xc4ccd8];
             const baubles = [];
             for (let i = 0; i < TREE.baubleCount; i++) {
                 const { point } = branchTipPoint();
@@ -1369,7 +1437,7 @@
             addOrnamentGroup(canes, [[new THREE.TubeGeometry(curve, 16, 0.08, 8, false), caneMat, false]]);
 
             // 树下的礼物盒，配金色十字丝带
-            const giftColors = [0x9e1b22, 0x1f5a36, 0xc9a043, 0xe9e4da, 0x274c7a, 0x6b1f3a];
+            const giftColors = [0x9e1b22, 0x1f5a36, 0xc9a043, 0xc9c2b4, 0x274c7a, 0x6b1f3a];
             const gifts = [];
             for (let i = 0; i < TREE.giftCount; i++) {
                 const angle = (i / TREE.giftCount) * Math.PI * 2 + Math.random() * 0.4;
@@ -1448,6 +1516,25 @@
             }));
             starHalo.position.copy(star.position);
             mainGroup.add(starHalo);
+            starFlare = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: createFlareTexture(), color: 0xffd27a, transparent: true, opacity: 0,
+                blending: THREE.AdditiveBlending, depthWrite: false
+            }));
+            starFlare.position.copy(star.position);
+            mainGroup.add(starFlare);
+
+            // 树心透出的一层暖光，像彩灯从枝叶里面照亮整棵树
+            [[-6, 17], [0, 14], [6, 10]].forEach(([y, size]) => {
+                const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map: createGlowTexture(), color: 0xff9440, transparent: true, opacity: 0,
+                    blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
+                }));
+                glow.position.y = y;
+                glow.scale.setScalar(size);
+                glow.material.userData.maxOpacity = 0.045;
+                mainGroup.add(glow);
+                treeOnlyMaterials.push(glow.material);
+            });
             mainGroup.add(photoMeshGroup);
         }
 
@@ -1464,7 +1551,7 @@
 
         function addPhotoToScene(texture, memory) {
             const frameGeo = new THREE.BoxGeometry(1.4, 1.4, 0.05);
-            const frameMat = new THREE.MeshStandardMaterial({ color: CONFIG.colors.champagneGold, metalness: 0.9, roughness: 0.4, envMapIntensity: 0.25 });
+            const frameMat = new THREE.MeshStandardMaterial({ color: CONFIG.colors.champagneGold, metalness: 0.4, roughness: 0.6, envMapIntensity: 0.25 });
             const frame = new THREE.Mesh(frameGeo, frameMat);
             let width = 1.2; let height = 1.2;
             if (texture.image) {
@@ -1545,7 +1632,7 @@
         }
 
         async function clearSavedPhotos() {
-            if (!confirm('Remove all uploaded photos?')) return;
+            if (!confirm('要清空你上传的所有照片吗？')) return;
             await photoDB.clear().catch(err => console.warn("Clear photos failed:", err));
             STATE.mode = 'TREE'; STATE.focusTarget = null;
             particleSystem = particleSystem.filter(p => p.type !== 'PHOTO');
@@ -1620,9 +1707,9 @@
                 panel.classList.remove('open');
                 try {
                     await navigator.clipboard.writeText(url.toString());
-                    showMsg('Link copied! Send it to someone special 🎄');
+                    showMsg('链接已复制，发给那个特别的人吧 🎄');
                 } catch {
-                    prompt('Copy this link:', url.toString());
+                    prompt('复制这个链接：', url.toString());
                 }
             });
         }
@@ -1684,6 +1771,29 @@
             const flash = Math.max(0, 1 - sinceLit / 1.2) * 3;
             starHalo.scale.setScalar(3.5 + breathe * 1.0 + flash * 6);
             starHalo.material.opacity = Math.min(1, pop) * (0.3 + breathe * 0.15) + flash * 0.3;
+            starFlare.scale.setScalar(7 + breathe * 1.5 + flash * 4);
+            starFlare.material.opacity = Math.min(1, pop) * (0.55 + breathe * 0.25);
+            starFlare.material.rotation += 0.15 * dt;
+        }
+
+        // 星芒贴图：长短交错的八道光线
+        function createFlareTexture() {
+            const size = 256, canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.translate(size / 2, size / 2);
+            for (let i = 0; i < 8; i++) {
+                const len = (i % 2 ? 0.28 : 0.5) * size, width = i % 2 ? 3 : 5;
+                const grad = ctx.createLinearGradient(0, 0, len, 0);
+                grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+                grad.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(0, -width); ctx.lineTo(len, 0); ctx.lineTo(0, width);
+                ctx.fill();
+                ctx.rotate(Math.PI / 4);
+            }
+            return new THREE.CanvasTexture(canvas);
         }
 
         // 光带和彩灯只在树形态显示，散开时渐隐
@@ -1880,6 +1990,104 @@
             if (!alive) fireworkSystem.visible = false;
         }
 
+        // --- 八音盒《平安夜》：用 Web Audio 现场合成，不需要音频文件 ---
+        const MUSIC = { beat: 0.62, volume: 0.22 };
+        // 每小节三拍：[和弦, [[音, 拍数], ...]]，音为 null 表示休止
+        const SILENT_NIGHT = [
+            ['C', [['G4', 1.5], ['A4', 0.5], ['G4', 1]]], ['C', [['E4', 3]]],
+            ['C', [['G4', 1.5], ['A4', 0.5], ['G4', 1]]], ['C', [['E4', 3]]],
+            ['G', [['D5', 2], ['D5', 1]]], ['G', [['B4', 3]]],
+            ['C', [['C5', 2], ['C5', 1]]], ['C', [['G4', 3]]],
+            ['F', [['A4', 2], ['A4', 1]]], ['F', [['C5', 1.5], ['B4', 0.5], ['A4', 1]]],
+            ['C', [['G4', 1.5], ['A4', 0.5], ['G4', 1]]], ['C', [['E4', 3]]],
+            ['F', [['A4', 2], ['A4', 1]]], ['F', [['C5', 1.5], ['B4', 0.5], ['A4', 1]]],
+            ['C', [['G4', 1.5], ['A4', 0.5], ['G4', 1]]], ['C', [['E4', 3]]],
+            ['G', [['D5', 2], ['D5', 1]]], ['G7', [['F5', 1.5], ['D5', 0.5], ['B4', 1]]],
+            ['C', [['C5', 3]]], ['C', [['E5', 3]]],
+            ['C', [['C5', 1], ['G4', 1], ['E4', 1]]], ['G7', [['G4', 1.5], ['F4', 0.5], ['D4', 1]]],
+            ['C', [['C4', 3]]], ['C', [[null, 3]]]
+        ];
+        // 圆舞曲伴奏：第一拍低音，后两拍轻轻的和弦音
+        const CHORDS = { C: ['C3', ['E4', 'G4']], G: ['G3', ['B3', 'D4']], G7: ['G3', ['B3', 'F4']], F: ['F3', ['A3', 'C4']] };
+        const music = { ctx: null, master: null, bus: null, playing: false, bar: 0, nextBarTime: 0, timer: 0 };
+
+        function noteFreq(name) {
+            const semis = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[name[0]];
+            return 440 * Math.pow(2, (semis + (Number(name.slice(-1)) - 4) * 12) / 12);
+        }
+
+        // 八音盒的音色：基音加一点高次泛音，敲下去之后慢慢衰减
+        function pluck(freq, time, gain) {
+            const { ctx, bus } = music;
+            const env = ctx.createGain();
+            env.gain.setValueAtTime(0.0001, time);
+            env.gain.exponentialRampToValueAtTime(gain, time + 0.006);
+            env.gain.exponentialRampToValueAtTime(0.0001, time + 2.4);
+            env.connect(bus);
+            [[1, 1], [2, 0.22], [3.01, 0.08]].forEach(([ratio, level]) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.frequency.value = freq * ratio;
+                g.gain.value = level;
+                osc.connect(g).connect(env);
+                osc.start(time);
+                osc.stop(time + 2.5);
+            });
+        }
+
+        function scheduleMusic() {
+            while (music.nextBarTime < music.ctx.currentTime + 1.2) {
+                const [chord, notes] = SILENT_NIGHT[music.bar];
+                const start = music.nextBarTime;
+                let t = start;
+                notes.forEach(([name, beats]) => {
+                    if (name) pluck(noteFreq(name), t, 0.5);
+                    t += beats * MUSIC.beat;
+                });
+                const [bass, tones] = CHORDS[chord];
+                pluck(noteFreq(bass), start, 0.3);
+                [1, 2].forEach(b => tones.forEach(n => pluck(noteFreq(n), start + b * MUSIC.beat, 0.09)));
+                music.nextBarTime += 3 * MUSIC.beat;
+                music.bar = (music.bar + 1) % SILENT_NIGHT.length;
+            }
+        }
+
+        function toggleMusic() {
+            if (!music.ctx) {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                music.ctx = ctx;
+                music.master = ctx.createGain();
+                music.master.gain.value = 0;
+                music.master.connect(ctx.destination);
+                // 一点回声，听起来像在空旷的雪夜里
+                music.bus = ctx.createGain();
+                const delay = ctx.createDelay(1);
+                const feedback = ctx.createGain();
+                const tone = ctx.createBiquadFilter();
+                delay.delayTime.value = 0.34; feedback.gain.value = 0.3;
+                tone.type = 'lowpass'; tone.frequency.value = 2200;
+                music.bus.connect(music.master);
+                music.bus.connect(delay);
+                delay.connect(tone).connect(feedback).connect(delay);
+                tone.connect(music.master);
+            }
+            const { ctx, master } = music;
+            music.playing = !music.playing;
+            document.getElementById('music-btn').classList.toggle('active', music.playing);
+            master.gain.cancelScheduledValues(ctx.currentTime);
+            master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+            if (music.playing) {
+                ctx.resume();
+                music.nextBarTime = Math.max(music.nextBarTime, ctx.currentTime + 0.1);
+                scheduleMusic();
+                music.timer = setInterval(scheduleMusic, 250);
+                master.gain.linearRampToValueAtTime(MUSIC.volume, ctx.currentTime + 0.5);
+            } else {
+                clearInterval(music.timer);
+                master.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.4);
+            }
+        }
+
         function showMsg(txt, duration = 3000) {
             const box = document.getElementById('msg-box');
             box.innerText = txt; box.style.display = 'block';
@@ -1889,8 +2097,8 @@
 
         async function initMediaPipe() {
             if (isCameraRunning) return;
-            camBtn.innerText = "Initializing...";
-            debugInfo.innerText = "Loading AI models...";
+            camBtn.innerText = "⏳ 准备中…";
+            debugInfo.innerText = "正在加载手势模型…";
             video = document.getElementById('webcam');
             try {
                 const vision = await FilesetResolver.forVisionTasks("./vendor/mediapipe/wasm");
@@ -1903,18 +2111,19 @@
                 video.srcObject = stream;
                 video.addEventListener("loadeddata", predictWebcam);
                 document.getElementById('webcam-wrapper').style.opacity = 1;
-                debugInfo.innerText = "Gesture Active: Show Hand";
-                camBtn.innerText = "Magic On";
+                debugInfo.innerText = "举起手试试";
+                camBtn.innerText = "✋ 手势已开启";
                 camBtn.classList.add('active');
+                document.body.classList.add('cam-on');
                 showMsg('🖐 张开手掌：散成星光\n✊ 握拳：聚回成树\n🤏 捏一下：翻开一段回忆\n🫶 双手比心：放烟花', 6000);
                 isCameraRunning = true;
             } catch(e) {
                 console.warn("Camera error:", e);
-                let msg = "Camera Error: " + e.name;
-                if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') msg = "Please allow camera access!";
-                else if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') msg = "HTTPS required for camera!";
+                let msg = "摄像头出错了：" + e.name;
+                if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') msg = "需要允许使用摄像头哦";
+                else if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') msg = "摄像头需要 HTTPS 才能打开";
                 debugInfo.innerText = msg; showMsg(msg);
-                camBtn.innerText = "Retry Camera";
+                camBtn.innerText = "✋ 再试一次";
             }
         }
 // <!--
@@ -1939,7 +2148,7 @@
         function processGestures(result) {
             if (result.landmarks && result.landmarks.length === 2 && isHeartGesture(result.landmarks)) {
                 STATE.hand.detected = true;
-                debugInfo.innerText = 'Gesture Detected: HEART';
+                debugInfo.innerText = '🫶 比心';
                 // 保持比心只放一次，松开再比可以再放
                 if (++heartState.frames === GESTURE_STABLE_FRAMES) launchHeartFirework();
                 return;
@@ -1957,7 +2166,7 @@
                 let avgTipDist = 0; tips.forEach(t => avgTipDist += Math.hypot(t.x - wrist.x, t.y - wrist.y)); avgTipDist /= 4;
                 const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
                 const extensionRatio = avgTipDist / handSize; const pinchRatio = pinchDist / handSize;
-                debugInfo.innerText = `Gesture Detected: ${STATE.mode}`;
+                debugInfo.innerText = { TREE: '✊ 聚成树', SCATTER: '🖐 散成星光', FOCUS: '🤏 翻开回忆' }[STATE.mode] || '';
                 let gesture = null;
                 if (extensionRatio < 1.5) gesture = 'TREE';
                 else if (pinchRatio < 0.35) gesture = 'FOCUS';
@@ -2010,6 +2219,7 @@
             window.addEventListener('resize', () => {
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
+                fitCamera();
                 renderer.setSize(window.innerWidth, window.innerHeight);
                 composer.setSize(window.innerWidth, window.innerHeight);
                 updateFoliageScale();
@@ -2018,6 +2228,13 @@
             document.getElementById('folder-input').addEventListener('change', handleImageUpload);
             document.getElementById('clear-btn').addEventListener('click', clearSavedPhotos);
             camBtn.addEventListener('click', () => { initMediaPipe(); });
+            const controls = document.querySelector('.controls-wrapper');
+            document.getElementById('menu-btn').addEventListener('click', () => controls.classList.toggle('open'));
+            document.getElementById('music-btn').addEventListener('click', toggleMusic);
+            document.addEventListener('visibilitychange', () => {
+                if (!music.ctx || !music.playing) return;
+                if (document.hidden) music.ctx.suspend(); else music.ctx.resume();
+            });
             window.addEventListener('keydown', (e) => {
                 if (e.target.matches('input, textarea')) return;
                 const key = e.key.toLowerCase();
