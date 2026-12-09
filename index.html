@@ -1449,7 +1449,7 @@
                 gifts.push(item);
             }
             const giftMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.05 });
-            const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xe8c26a, metalness: 0.8, roughness: 0.3 });
+            const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xe8c26a, metalness: 0.5, roughness: 0.5 });
             addOrnamentGroup(gifts, [
                 [new THREE.BoxGeometry(1, 1, 1), giftMat, true],
                 [new THREE.BoxGeometry(1.02, 1.02, 0.16), ribbonMat, false],
@@ -1549,31 +1549,131 @@
             treeOnlyMaterials.forEach(mat => fadeForTreeMode(mat, mat.userData.maxOpacity, dt));
         }
 
-        function addPhotoToScene(texture, memory) {
-            const frameGeo = new THREE.BoxGeometry(1.4, 1.4, 0.05);
-            const frameMat = new THREE.MeshStandardMaterial({ color: CONFIG.colors.champagneGold, metalness: 0.4, roughness: 0.6, envMapIntensity: 0.25 });
-            const frame = new THREE.Mesh(frameGeo, frameMat);
-            let width = 1.2; let height = 1.2;
-            if (texture.image) {
-                const aspect = texture.image.width / texture.image.height;
-                if (aspect > 1) height = width / aspect; else width = height * aspect;
+        // --- 拍立得相框：米白相纸，下边写着日期；转到背面能看到那段回忆 ---
+        const POLAROID = { w: 640, h: 780, side: 35, top: 35, font: "'ZCOOL KuaiLe', 'PingFang SC', sans-serif" };
+
+        // 相纸底色，带一点颗粒和边缘的旧纸感
+        function paintPaper(ctx, color) {
+            const { w, h } = POLAROID;
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, w, h);
+            for (let i = 0; i < 900; i++) {
+                ctx.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '120,90,60'},0.05)`;
+                ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
             }
-            const photoGeo = new THREE.PlaneGeometry(width, height);
-            const photoMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
-            const photo = new THREE.Mesh(photoGeo, photoMat);
-            photo.position.z = 0.04;
+            const edge = ctx.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, h * 0.75);
+            edge.addColorStop(0, 'rgba(120,90,60,0)');
+            edge.addColorStop(1, 'rgba(120,90,60,0.18)');
+            ctx.fillStyle = edge;
+            ctx.fillRect(0, 0, w, h);
+        }
+
+        function drawPolaroidFront(image, memory) {
+            const { w, h, side, top, font } = POLAROID;
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            paintPaper(ctx, '#f6f0e2');
+            // 照片按"铺满"裁成正方形
+            const box = w - side * 2;
+            const k = Math.max(box / image.width, box / image.height);
+            ctx.save();
+            ctx.beginPath(); ctx.rect(side, top, box, box); ctx.clip();
+            ctx.drawImage(image, side + (box - image.width * k) / 2, top + (box - image.height * k) / 2, image.width * k, image.height * k);
+            // 照片边缘一圈很淡的内阴影
+            const shade = ctx.createLinearGradient(0, top, 0, top + 24);
+            shade.addColorStop(0, 'rgba(0,0,0,0.18)'); shade.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = shade; ctx.fillRect(side, top, box, 24);
+            ctx.restore();
+            ctx.fillStyle = '#6a5038';
+            ctx.font = `48px ${font}`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(memory && memory.date ? memory.date : '♡', w / 2, top + box + (h - top - box) / 2);
+            return canvas;
+        }
+
+        function drawPolaroidBack(memory) {
+            const { w, h, font } = POLAROID;
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            paintPaper(ctx, '#ece2cc');
+            ctx.fillStyle = '#6a5038';
+            ctx.font = `46px ${font}`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            // 逐字换行，中文没有空格可断
+            const lines = [];
+            let line = '';
+            for (const ch of (memory && memory.text) || '圣诞快乐') {
+                if (ctx.measureText(line + ch).width > w - 120) { lines.push(line); line = ''; }
+                line += ch;
+            }
+            lines.push(line);
+            const lineHeight = 70, y0 = h / 2 - ((lines.length - 1) * lineHeight) / 2 - 30;
+            lines.forEach((l, i) => ctx.fillText(l, w / 2, y0 + i * lineHeight));
+            ctx.fillStyle = '#c8102e';
+            ctx.font = `52px ${font}`;
+            ctx.fillText('♥', w / 2, h - 110);
+            return canvas;
+        }
+
+        // 挂在相框顶上的小红蝴蝶结
+        let bowTexture;
+        function createBowTexture() {
+            if (bowTexture) return bowTexture;
+            const canvas = document.createElement('canvas');
+            canvas.width = 256; canvas.height = 192;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#b5122b';
+            // 两条飘带
+            ctx.beginPath(); ctx.moveTo(122, 90); ctx.lineTo(80, 180); ctx.lineTo(104, 168); ctx.lineTo(116, 186); ctx.lineTo(132, 96); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(134, 90); ctx.lineTo(176, 180); ctx.lineTo(152, 168); ctx.lineTo(140, 186); ctx.lineTo(124, 96); ctx.fill();
+            // 两个圈
+            ctx.fillStyle = '#d61f3a';
+            ctx.beginPath(); ctx.ellipse(78, 72, 58, 36, -0.35, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(178, 72, 58, 36, 0.35, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#8e0c20';
+            ctx.beginPath(); ctx.ellipse(86, 76, 26, 13, -0.35, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(170, 76, 26, 13, 0.35, 0, Math.PI * 2); ctx.fill();
+            // 中间的结和高光
+            ctx.fillStyle = '#c4162f';
+            ctx.beginPath(); ctx.arc(128, 82, 20, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.ellipse(70, 58, 34, 14, -0.45, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(186, 58, 34, 14, 0.45, Math.PI * 1.4, Math.PI * 1.95); ctx.stroke();
+            bowTexture = new THREE.CanvasTexture(canvas);
+            bowTexture.colorSpace = THREE.SRGBColorSpace;
+            return bowTexture;
+        }
+
+        async function addPhotoToScene(texture, memory) {
+            // 日期和回忆用快乐体书写，先等字体就绪
+            await document.fonts.load(`48px ${POLAROID.font}`).catch(() => {});
+            const maxAniso = renderer.capabilities.getMaxAnisotropy();
+            const [front, back] = [drawPolaroidFront(texture.image, memory), drawPolaroidBack(memory)].map(canvas => {
+                const t = new THREE.CanvasTexture(canvas);
+                t.colorSpace = THREE.SRGBColorSpace;
+                t.anisotropy = maxAniso;
+                return t;
+            });
+            texture.dispose();
+            const width = 1.2, height = width * POLAROID.h / POLAROID.w;
+            const geo = new THREE.PlaneGeometry(width, height);
+            // 不受灯光影响，亮度压在泛光阈值以下，照片不会被光晕糊掉
+            const frontMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: front, color: 0xe8e8e8 }));
+            const backMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: back, color: 0xd6d6d6 }));
+            backMesh.rotation.y = Math.PI;
             const group = new THREE.Group();
-            group.add(frame); group.add(photo);
-            frame.scale.set(width/1.2, height/1.2, 1);
-            // 挂饰：顶部金色挂扣和挂绳
-            const frameTop = 0.7 * height / 1.2;
-            const cap = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), frameMat);
-            cap.position.y = frameTop + 0.05;
-            const string = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.8, 6), new THREE.MeshBasicMaterial({ color: 0xd4af37 }));
-            string.position.y = frameTop + 0.45;
-            group.add(cap, string);
+            group.add(frontMesh, backMesh);
+            const bow = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.42), new THREE.MeshBasicMaterial({
+                map: createBowTexture(), color: 0xdddddd, alphaTest: 0.5, side: THREE.DoubleSide
+            }));
+            bow.position.set(0, height / 2 + 0.02, 0.02);
+            const string = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.8, 6), new THREE.MeshBasicMaterial({ color: 0xd4af37 }));
+            string.position.y = height / 2 + 0.45;
+            group.add(bow, string);
             if (memory) group.userData.memory = memory;
-            const s = 1.5; group.scale.set(s,s,s);
+            const s = 1.75; group.scale.set(s,s,s);
             photoMeshGroup.add(group);
             particleSystem.push(new Particle(group, 'PHOTO'));
             updatePhotoLayout();
