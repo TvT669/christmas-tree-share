@@ -643,7 +643,7 @@
             innerLight.position.set(0, 0, 0);
             mainGroup.add(innerLight);
             const spotGold = new THREE.SpotLight(0xffd9a0, 3000);
-            spotGold.position.set(30, 40, 40); spotGold.angle = 0.5; spotGold.penumbra = 0.6;
+            spotGold.position.set(30, 40, 40); spotGold.angle = 0.55; spotGold.penumbra = 1.0;
             scene.add(spotGold);
             const spotBlue = new THREE.SpotLight(0x6688ff, 1400);
             spotBlue.position.set(-30, 20, -30);
@@ -736,10 +736,12 @@
 
         // --- 周围环境：夜空、星星、月亮、起伏的雪地、远处的松林和小屋灯火 ---
         // 环境放在 envGroup 里，只跟着树做上下俯仰，不跟着树自转
-        const ENV = { skyRadius: 400, starCount: 1400, glintCount: 700, forestCount: 240, cabinCount: 18 };
+        const ENV = { skyRadius: 400, starCount: 1400, milkyWayCount: 2400, glintCount: 700, forestCount: 260, cabinCount: 18 };
         const MOON_DIR = new THREE.Vector3(-0.42, 0.27, -0.87).normalize();
+        // 银河所在大圆的法线：从左下斜跨到右上
+        const MILKY_WAY_NORMAL = new THREE.Vector3(0.55, 0.35, 0.76).normalize();
         let envGroup;
-        const envState = { stars: null, glints: null };
+        const envState = { stars: null, glints: null, sky: null, meteor: null };
 
         const SKY_VERTEX = `
             varying vec3 vDir;
@@ -752,11 +754,25 @@
             uniform vec3 uHorizon;
             uniform vec3 uMoonGlow;
             uniform vec3 uMoonDir;
+            uniform vec3 uBandNormal;
+            uniform float uTime;
             varying vec3 vDir;
             void main() {
-                vec3 col = mix(uHorizon, uZenith, pow(max(vDir.y, 0.0), 0.45));
+                float elev = vDir.y;
+                vec3 col = mix(uHorizon, uZenith, pow(max(elev, 0.0), 0.45));
                 // 月亮附近的天空微微发亮
                 col += uMoonGlow * pow(max(dot(vDir, uMoonDir), 0.0), 10.0);
+                // 银河：沿大圆的一道淡淡光雾
+                float band = dot(vDir, uBandNormal);
+                col += vec3(0.32, 0.36, 0.5) * exp(-band * band * 90.0) * 0.07 * smoothstep(0.02, 0.3, elev);
+                // 极光：右后方天空几道缓慢飘动的光幕，底部青绿、顶部泛紫
+                float az = atan(vDir.x, -vDir.z);
+                float base = 0.17 + sin(az * 3.0 + uTime * 0.05) * 0.05 + sin(az * 7.0 - uTime * 0.08) * 0.02;
+                float curtain = smoothstep(base, base + 0.025, elev) * (1.0 - smoothstep(base + 0.03, base + 0.3, elev));
+                float rays = 0.5 + 0.5 * sin(az * 38.0 + sin(az * 9.0 + uTime * 0.12) * 3.0);
+                float region = smoothstep(-0.1, 0.35, az) * (1.0 - smoothstep(1.2, 1.7, az));
+                vec3 aurora = mix(vec3(0.15, 0.95, 0.6), vec3(0.5, 0.3, 0.85), smoothstep(base + 0.04, base + 0.28, elev));
+                col += aurora * curtain * (0.35 + 0.65 * rays) * region * 0.12;
                 gl_FragColor = vec4(col, 1.0);
                 #include <tonemapping_fragment>
                 #include <colorspace_fragment>
@@ -779,31 +795,49 @@
                     uZenith: { value: new THREE.Color(CONFIG.colors.bg) },
                     uHorizon: { value: new THREE.Color(CONFIG.colors.fog) },
                     uMoonGlow: { value: new THREE.Color(0x2c4068) },
-                    uMoonDir: { value: MOON_DIR }
+                    uMoonDir: { value: MOON_DIR },
+                    uBandNormal: { value: MILKY_WAY_NORMAL },
+                    uTime: { value: 0 }
                 },
                 vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT,
                 side: THREE.BackSide, depthWrite: false
             }));
             envGroup.add(sky);
+            envState.sky = sky;
 
             createStars();
+            createMeteor();
             createMoon();
+            createMountains();
             createGround();
             createForest();
             createCabinLights();
         }
 
         function createStars() {
-            const n = ENV.starCount;
+            const n = ENV.starCount + ENV.milkyWayCount;
             const positions = new Float32Array(n * 3);
             const base = new Float32Array(n), phases = new Float32Array(n), speeds = new Float32Array(n);
+            const r = ENV.skyRadius * 0.95;
+            const u = new THREE.Vector3(), v = new THREE.Vector3(), dir = new THREE.Vector3();
+            u.crossVectors(MILKY_WAY_NORMAL, new THREE.Vector3(0, 1, 0)).normalize();
+            v.crossVectors(MILKY_WAY_NORMAL, u);
             for (let i = 0; i < n; i++) {
-                // 上半球均匀分布，贴近地平线的被雾和松林遮住
-                const y = 0.03 + Math.random() * 0.97;
-                const ring = Math.sqrt(1 - y * y), angle = Math.random() * Math.PI * 2;
-                const r = ENV.skyRadius * 0.95;
-                positions.set([Math.cos(angle) * ring * r, y * r, Math.sin(angle) * ring * r], i * 3);
-                base[i] = Math.random() < 0.06 ? 1.3 + Math.random() * 0.6 : 0.25 + Math.pow(Math.random(), 2) * 0.8;
+                if (i < ENV.starCount) {
+                    // 上半球均匀分布，贴近地平线的被雾和松林遮住
+                    const y = 0.03 + Math.random() * 0.97;
+                    const ring = Math.sqrt(1 - y * y), angle = Math.random() * Math.PI * 2;
+                    dir.set(Math.cos(angle) * ring, y, Math.sin(angle) * ring);
+                    base[i] = Math.random() < 0.06 ? 1.3 + Math.random() * 0.6 : 0.25 + Math.pow(Math.random(), 2) * 0.8;
+                } else {
+                    // 银河：沿大圆密集分布的暗星，越靠中线越密
+                    const angle = Math.random() * Math.PI * 2;
+                    const spread = (Math.random() + Math.random() + Math.random() - 1.5) * 0.12;
+                    dir.copy(u).multiplyScalar(Math.cos(angle)).addScaledVector(v, Math.sin(angle)).addScaledVector(MILKY_WAY_NORMAL, spread).normalize();
+                    if (dir.y < 0.03) dir.y = -dir.y + 0.03;
+                    base[i] = 0.12 + Math.random() * 0.35;
+                }
+                positions.set([dir.x * r, dir.y * r, dir.z * r], i * 3);
                 phases[i] = Math.random() * Math.PI * 2;
                 speeds[i] = 0.5 + Math.random() * 2;
             }
@@ -815,7 +849,85 @@
                 transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
             }));
             envGroup.add(points);
-            envState.stars = { points, base, phases, speeds };
+            envState.stars = { points, base, phases, speeds, count: n };
+        }
+
+        // --- 流星：每隔一阵从高空划过一道 ---
+        const METEOR = { trail: 40, duration: 1.1, speed: 150 };
+
+        function createMeteor() {
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(METEOR.trail * 3), 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(METEOR.trail * 3), 3));
+            const points = new THREE.Points(geometry, new THREE.PointsMaterial({
+                size: 3, sizeAttenuation: false, map: createGlowTexture(), vertexColors: true,
+                transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+            }));
+            points.frustumCulled = false;
+            points.visible = false;
+            envGroup.add(points);
+            envState.meteor = { points, start: 0, next: 5, origin: new THREE.Vector3(), dir: new THREE.Vector3() };
+        }
+
+        function updateMeteor(time) {
+            const m = envState.meteor;
+            if (!m.points.visible) {
+                if (time < m.next) return;
+                // 在前方高空随机选起点，斜向下划过
+                const az = (Math.random() - 0.5) * 1.6, elev = 0.3 + Math.random() * 0.25;
+                m.origin.set(Math.sin(az) * Math.cos(elev), Math.sin(elev), -Math.cos(az) * Math.cos(elev)).multiplyScalar(ENV.skyRadius * 0.9);
+                m.dir.set(Math.random() < 0.5 ? -1 : 1, -0.45 - Math.random() * 0.3, 0).normalize();
+                m.start = time;
+                m.points.visible = true;
+            }
+            const age = time - m.start;
+            if (age > METEOR.duration) {
+                m.points.visible = false;
+                m.next = time + 7 + Math.random() * 10;
+                return;
+            }
+            const pos = m.points.geometry.attributes.position.array;
+            const col = m.points.geometry.attributes.color.array;
+            const fade = Math.sin(Math.PI * age / METEOR.duration);
+            for (let i = 0; i < METEOR.trail; i++) {
+                const d = Math.max(0, age * METEOR.speed - i * 0.9);
+                pos.set([m.origin.x + m.dir.x * d, m.origin.y + m.dir.y * d, m.origin.z + m.dir.z * d], i * 3);
+                const b = fade * Math.pow(1 - i / METEOR.trail, 1.5) * 1.8;
+                col.set([b * 0.9, b * 0.95, b], i * 3);
+            }
+            m.points.geometry.attributes.position.needsUpdate = true;
+            m.points.geometry.attributes.color.needsUpdate = true;
+        }
+
+        // --- 远山：环绕四周的雪山剪影，迎着月亮的一侧被照亮 ---
+        // 太远会被雾完全吞掉，所以不吃场景雾，颜色里直接混好大气透视
+        function createMountains() {
+            const segs = 360, r = 330, bottom = TREE.floorY - 4;
+            const horizon = new THREE.Color(CONFIG.colors.fog);
+            const shadow = new THREE.Color(0x1a2c4a), lit = new THREE.Color(0x8ea4c8);
+            const positions = [], colors = [], index = [];
+            const c = new THREE.Color();
+            for (let i = 0; i <= segs; i++) {
+                const a = (i / segs) * Math.PI * 2;
+                const peak = 16 + 24 * Math.pow(Math.abs(Math.sin(a * 2.5 + 0.7)), 1.5) + 9 * Math.abs(Math.sin(a * 9.3 + 1.1)) + 3 * Math.sin(a * 31);
+                const x = Math.cos(a), z = Math.sin(a);
+                // 坡面朝向月亮的程度，决定雪坡亮度
+                const facing = Math.max(0, -(x * MOON_DIR.x + z * MOON_DIR.z)) * 0.6 + 0.4 * Math.max(0, Math.sin(a * 9.3 + 1.1));
+                [[bottom, 0], [bottom + peak * 0.55, 0.45], [bottom + peak, 1]].forEach(([y, k]) => {
+                    positions.push(x * r, y, z * r);
+                    c.copy(shadow).lerp(lit, facing * k * k).lerp(horizon, 0.55 * (1 - k * 0.5));
+                    colors.push(c.r, c.g, c.b);
+                });
+                if (i < segs) {
+                    const o = i * 3;
+                    index.push(o, o + 3, o + 1, o + 1, o + 3, o + 4, o + 1, o + 4, o + 2, o + 2, o + 4, o + 5);
+                }
+            }
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            geometry.setIndex(index);
+            envGroup.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })));
         }
 
         function createMoon() {
@@ -881,25 +993,34 @@
             envState.glints = { points, phases, speeds };
         }
 
-        // 远处松林剪影：三节圆锥拼成一棵，InstancedMesh 一次画完
+        // 远处松林：三节圆锥拼成一棵，枝面上随机积着雪，InstancedMesh 一次画完
         function pineGeometry() {
             const tiers = [[0.32, 0.5, 0.08], [0.25, 0.42, 0.35], [0.17, 0.35, 0.62]];
             const arrays = tiers.map(([r, h, y]) => {
-                const g = new THREE.ConeGeometry(r, h, 7).toNonIndexed();
+                const g = new THREE.ConeGeometry(r, h, 10).toNonIndexed();
                 g.translate(0, y + h / 2, 0);
                 return g.attributes.position.array;
             });
             const merged = new Float32Array(arrays.reduce((n, a) => n + a.length, 0));
             arrays.reduce((offset, a) => { merged.set(a, offset); return offset + a.length; }, 0);
+            const colors = new Float32Array(merged.length);
+            const needle = new THREE.Color(0x13262a), snow = new THREE.Color(0x9fb2cc), c = new THREE.Color();
+            for (let t = 0; t < merged.length / 9; t++) {
+                // 每个三角面一种颜色，形成低多边形的积雪斑块
+                c.copy(needle).lerp(snow, Math.random() < 0.4 ? 0.5 + Math.random() * 0.5 : Math.random() * 0.15);
+                for (let k = 0; k < 3; k++) colors.set([c.r, c.g, c.b], t * 9 + k * 3);
+            }
             const geometry = new THREE.BufferGeometry();
             geometry.setAttribute('position', new THREE.BufferAttribute(merged, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
             geometry.computeVertexNormals();
             return geometry;
         }
 
         function createForest() {
-            const forest = new THREE.InstancedMesh(pineGeometry(), new THREE.MeshLambertMaterial({ color: 0x0e1d24 }), ENV.forestCount);
+            const forest = new THREE.InstancedMesh(pineGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }), ENV.forestCount);
             const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
+            const tint = new THREE.Color();
             for (let i = 0; i < ENV.forestCount; i++) {
                 const angle = Math.random() * Math.PI * 2;
                 const r = 140 + Math.random() * 150;
@@ -909,6 +1030,7 @@
                 q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI * 2);
                 s.set(height * (0.8 + Math.random() * 0.4), height, height * (0.8 + Math.random() * 0.4));
                 forest.setMatrixAt(i, m.compose(p, q, s));
+                forest.setColorAt(i, tint.setScalar(0.7 + Math.random() * 0.4));
             }
             envGroup.add(forest);
         }
@@ -937,9 +1059,11 @@
         function updateEnvironment() {
             envGroup.rotation.x = mainGroup.rotation.x;
             const time = clock.elapsedTime;
+            envState.sky.material.uniforms.uTime.value = time;
+            updateMeteor(time);
             const stars = envState.stars;
             const starCol = stars.points.geometry.attributes.color.array;
-            for (let i = 0; i < ENV.starCount; i++) {
+            for (let i = 0; i < stars.count; i++) {
                 const b = stars.base[i] * (0.65 + 0.35 * Math.sin(time * stars.speeds[i] + stars.phases[i]));
                 starCol[i * 3] = b * 0.9; starCol[i * 3 + 1] = b * 0.95; starCol[i * 3 + 2] = b;
             }
